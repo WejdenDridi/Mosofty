@@ -5,6 +5,7 @@ import {
   updateGoogleMeetEvent,
   deleteGoogleMeetEvent
 } from '../services/google-calendar.service.js';
+import { sendInvitationEmail } from '../services/email.service.js';
 
 // Helper to get participant emails
 async function getParticipantEmails(userIds = []) {
@@ -149,6 +150,7 @@ export async function getMeetings(req, res) {
 // GET /meetings/:id
 export async function getMeetingById(req, res) {
   const { id } = req.params;
+  console.log('[API GET /meetings/:id] Fetching meeting ID:', id);
   try {
     const { data: meeting, error } = await supabase
       .from('meetings')
@@ -158,8 +160,11 @@ export async function getMeetingById(req, res) {
 
     if (error) throw error;
     if (!meeting) {
+      console.warn('[API GET /meetings/:id] Meeting not found:', id);
       return res.status(404).json({ error: 'Meeting not found' });
     }
+
+    console.log('[API GET /meetings/:id] Meeting found:', meeting.id, 'meeting_link:', meeting.meeting_link);
 
     // Permission check
     const isParticipant = (meeting.meeting_participants || []).some(
@@ -169,6 +174,7 @@ export async function getMeetingById(req, res) {
     const isManager = req.user.role === 'manager';
 
     if (!isParticipant && !isCreator && !isManager) {
+      console.warn('[API GET /meetings/:id] Access denied for user', req.user.id, 'meeting:', id);
       return res.status(403).json({ error: 'Forbidden: Access denied to this meeting' });
     }
 
@@ -182,6 +188,7 @@ export async function getMeetingById(req, res) {
       }))
     };
 
+    console.log('[API GET /meetings/:id] Returning formatted meeting with link:', formatted.meeting_link);
     res.json(formatted);
   } catch (err) {
     console.error('Error fetching meeting by ID:', err);
@@ -483,6 +490,7 @@ export async function createInstantMeeting(req, res) {
   try {
     let meeting_link = null;
     let google_event_id = null;
+    let meetGenerationError = null;
 
     const now = new Date();
     const oneHourLater = new Date(now.getTime() + 60 * 60 * 1000);
@@ -491,9 +499,12 @@ export async function createInstantMeeting(req, res) {
     const startTimeStr = now.toISOString().split('T')[1].slice(0, 8);
     const endTimeStr = oneHourLater.toISOString().split('T')[1].slice(0, 8);
 
+    // Attempt to create Google Meet link
     try {
       const creatorEmail = req.user.email;
-      console.log(`[API POST /meetings/instant] Calling Google Meet Event creator for ${creatorEmail}`);
+      console.log(`[API POST /meetings/instant] Attempting to create Google Meet for ${creatorEmail}`);
+      console.log(`[API POST /meetings/instant] Meeting time window: ${dateStr} ${startTimeStr} to ${endTimeStr}`);
+      
       const calendarResult = await createGoogleMeetEvent({
         title: 'Instant Meeting',
         description: 'Instant meeting created via Mosofty',
@@ -504,9 +515,13 @@ export async function createInstantMeeting(req, res) {
 
       meeting_link = calendarResult.meetingLink;
       google_event_id = calendarResult.googleEventId;
-      console.log('[API POST /meetings/instant] Google Event created:', google_event_id, meeting_link);
+      console.log('[API POST /meetings/instant] ✓ Google Meet created successfully');
+      console.log('[API POST /meetings/instant] EventId:', google_event_id);
+      console.log('[API POST /meetings/instant] MeetingLink:', meeting_link);
     } catch (err) {
-      console.warn('[API POST /meetings/instant] Google Calendar Event failed for instant meeting. Will use in-app meeting room link.', err.message);
+      meetGenerationError = err.message;
+      console.warn('[API POST /meetings/instant] Google Meet generation failed:', err.message);
+      console.warn('[API POST /meetings/instant] Meeting will be created without Google Meet link. Users can use in-app meeting room.');
     }
 
     console.log('[API POST /meetings/instant] Inserting meeting record to Supabase...');
@@ -533,9 +548,14 @@ export async function createInstantMeeting(req, res) {
       throw insertError;
     }
 
+    console.log('[API POST /meetings/instant] Meeting record created with ID:', newMeeting.id);
+
+    // Add fallback in-app meeting room link if no Google Meet link was generated
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
     if (!meeting_link) {
       meeting_link = `${frontendUrl}/meetings/${newMeeting.id}`;
+      console.log('[API POST /meetings/instant] No Google Meet link; using fallback in-app link:', meeting_link);
+      
       const { error: linkError } = await supabase
         .from('meetings')
         .update({ meeting_link })
@@ -545,6 +565,7 @@ export async function createInstantMeeting(req, res) {
         console.error('[API POST /meetings/instant] Failed to update meeting link:', linkError);
       } else {
         newMeeting.meeting_link = meeting_link;
+        console.log('[API POST /meetings/instant] Fallback link saved to database');
       }
     }
 
@@ -552,7 +573,7 @@ export async function createInstantMeeting(req, res) {
     const normalizedParticipantIds = Array.isArray(participant_ids) ? participant_ids : [];
     const finalParticipantIds = Array.from(new Set([...normalizedParticipantIds, req.user.id]));
 
-    console.log('[API POST /meetings/instant] Adding participants to meeting_participants...', { participant_ids: normalizedParticipantIds, finalParticipantIds });
+    console.log('[API POST /meetings/instant] Adding participants to meeting_participants...', { count: finalParticipantIds.length });
     const inserts = finalParticipantIds.map(id => ({
       meeting_id: newMeeting.id,
       employee_id: id,
@@ -569,6 +590,9 @@ export async function createInstantMeeting(req, res) {
       });
     }
 
+    console.log('[API POST /meetings/instant] Participants added successfully');
+
+    // Send notifications to all participants
     for (const employeeId of finalParticipantIds) {
       if (employeeId !== req.user.id) {
         await sendNotification(
@@ -581,11 +605,25 @@ export async function createInstantMeeting(req, res) {
       }
     }
 
-    console.log('[API POST /meetings/instant] Successfully created instant meeting:', newMeeting.id, 'link:', newMeeting.meeting_link);
-    res.status(201).json({ meeting: newMeeting });
+    const response = {
+      meeting: newMeeting,
+      meetingLinkType: google_event_id ? 'google_meet' : 'in_app_room'
+    };
+
+    if (meetGenerationError) {
+      response.warning = `Google Meet link generation encountered an issue (${meetGenerationError}). An in-app meeting room link has been provided as fallback.`;
+    }
+
+    console.log('[API POST /meetings/instant] ✓ Successfully created instant meeting:', newMeeting.id);
+    console.log('[API POST /meetings/instant] Meeting link type:', response.meetingLinkType);
+    
+    res.status(201).json(response);
   } catch (err) {
-    console.error('[API POST /meetings/instant] Error creating instant meeting:', err);
-    res.status(500).json({ error: 'Failed to create instant meeting', details: err.message });
+    console.error('[API POST /meetings/instant] ✗ Fatal error creating instant meeting:', err);
+    res.status(500).json({ 
+      error: 'Failed to create instant meeting', 
+      details: err.message 
+    });
   }
 }
 
@@ -660,5 +698,110 @@ export async function rejectMeetingRequest(req, res) {
   } catch (err) {
     console.error('Error rejecting meeting:', err);
     res.status(500).json({ error: 'Failed to reject meeting request: ' + err.message });
+  }
+}
+
+// POST /meetings/:id/invite
+export async function inviteToMeeting(req, res) {
+  const { id } = req.params;
+  const { emails = [] } = req.body || {};
+
+  if (!Array.isArray(emails) || emails.length === 0) {
+    return res.status(400).json({ error: 'Provide an array of emails to invite' });
+  }
+
+  try {
+    // 1. Fetch meeting and permission check
+    const { data: meeting, error: meetingError } = await supabase
+      .from('meetings')
+      .select('id, title, created_by')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (meetingError) throw meetingError;
+    if (!meeting) return res.status(404).json({ error: 'Meeting not found' });
+
+    const isCreator = meeting.created_by === req.user.id;
+    const isManager = req.user.role === 'manager';
+    if (!isCreator && !isManager) {
+      return res.status(403).json({ error: 'Forbidden: You do not have permission to invite users to this meeting' });
+    }
+
+    // 2. Resolve emails to profile IDs
+    const { data: profiles, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, email')
+      .in('email', emails);
+
+    if (profileError) throw profileError;
+
+    // 3. Prepare inserts for meeting_participants, avoid duplicates
+    const profileIds = (profiles || []).map(p => p.id);
+    if (profileIds.length === 0) {
+      return res.status(404).json({ error: 'No matching users found for provided emails' });
+    }
+
+    // Filter out existing participants
+    const { data: existing, error: existErr } = await supabase
+      .from('meeting_participants')
+      .select('employee_id')
+      .eq('meeting_id', id)
+      .in('employee_id', profileIds);
+
+    if (existErr) throw existErr;
+
+    const existingIds = (existing || []).map(e => e.employee_id);
+    const toInsert = profileIds.filter(pid => !existingIds.includes(pid)).map(pid => ({
+      meeting_id: id,
+      employee_id: pid,
+      status: 'pending'
+    }));
+
+    if (toInsert.length > 0) {
+      const { error: insertErr } = await supabase.from('meeting_participants').insert(toInsert);
+      if (insertErr) throw insertErr;
+    }
+
+    // 4. Send notifications to all invited users
+    for (const pid of profileIds) {
+      if (!existingIds.includes(pid)) {
+        await sendNotification(pid, 'meeting_invitation', 'You have been invited', `You were invited to ${meeting.title}`, id);
+        // Send email if possible
+        try {
+          const profile = (profiles || []).find(p => p.id === pid);
+          if (profile && profile.email) {
+            const subject = `You have been invited to ${meeting.title}`;
+            const html = `<p>You have been invited to <strong>${meeting.title}</strong>.</p><p><a href=\"${process.env.FRONTEND_URL || 'http://localhost:4200'}/meetings/${id}\">Join Meeting</a></p>`;
+            await sendInvitationEmail(profile.email, subject, html);
+          }
+        } catch (e) {
+          console.error('Failed to send invitation email:', e);
+        }
+      }
+    }
+
+    // 5. Return updated meeting
+    const { data: updatedMeeting, error: updatedErr } = await supabase
+      .from('meetings')
+      .select('*, meeting_participants(employee_id, employee:profiles(id, fullname, email))')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (updatedErr) throw updatedErr;
+
+    const formatted = {
+      ...updatedMeeting,
+      participants: (updatedMeeting.meeting_participants || []).map(mp => ({
+        id: mp.employee_id,
+        meeting_id: updatedMeeting.id,
+        employee_id: mp.employee_id,
+        employee: mp.employee
+      }))
+    };
+
+    res.json({ meeting: formatted });
+  } catch (err) {
+    console.error('Error inviting users to meeting:', err);
+    res.status(500).json({ error: 'Failed to invite users: ' + err.message });
   }
 }

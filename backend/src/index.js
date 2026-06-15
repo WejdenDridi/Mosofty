@@ -28,6 +28,8 @@ const PORT = process.env.PORT || 3000;
 const allowedOrigins = [
   'http://localhost:4200',
   'http://127.0.0.1:4200',
+  'http://localhost:55008',
+  'http://127.0.0.1:55008',
   'http://localhost:52073',
   'http://127.0.0.1:52073',
   'http://[::1]:52073',
@@ -91,6 +93,10 @@ app.post('/meetings', requireAuth, createMeeting);
 app.post('/meetings/instant', requireAuth, createInstantMeeting);
 app.put('/meetings/:id', requireAuth, updateMeeting);
 app.delete('/meetings/:id', requireAuth, deleteMeeting);
+
+// Invite users to meeting
+import { inviteToMeeting } from './controllers/meetings.controller.js';
+app.post('/meetings/:id/invite', requireAuth, inviteToMeeting);
 
 // Meeting Actions
 app.post('/meeting-requests/:id/accept', requireAuth, acceptMeetingRequest);

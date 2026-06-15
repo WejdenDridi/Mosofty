@@ -308,16 +308,29 @@ export class MeetingsComponent implements OnInit {
 
       if (error) {
         console.error('[MeetingsComponent] startInstantMeeting error:', error.message);
+        const msg = (error.message || '').toLowerCase();
+        const isNetworkErr = msg.includes('http failure') || msg.includes('unknown error') || msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('connectionrefused') || msg.includes('cannot reach') || msg.includes('no connection');
         this.errorMessage.set(
-          error.message.includes('Http failure') || error.message.includes('Unknown Error')
+          isNetworkErr
             ? 'Could not reach the meeting server. Start the backend with: cd backend && npm run dev'
             : error.message
         );
       } else if (data?.meeting) {
-        console.log('[MeetingsComponent] startInstantMeeting success:', data.meeting);
+        const meeting = data.meeting;
+        console.log('[MeetingsComponent] ✓ Instant meeting created successfully:', meeting);
+        console.log('[MeetingsComponent] Meeting link:', meeting.meeting_link);
+        console.log('[MeetingsComponent] Google event ID:', meeting.google_event_id);
+        
+        if (data.warning) {
+          console.warn('[MeetingsComponent] Server warning:', data.warning);
+        }
+        
+        const linkType = data.meetingLinkType || 'unknown';
+        console.log('[MeetingsComponent] Meeting link type:', linkType);
+        
         this.successMessage.set('Instant meeting created. Joining now…');
         this.activeTab.set('instant');
-        this.joinMeeting(data.meeting);
+        this.joinMeeting(meeting);
       } else {
         console.error('[MeetingsComponent] startInstantMeeting missing meeting payload:', data);
         this.errorMessage.set('Meeting was created but no meeting data was returned. Please refresh the page.');

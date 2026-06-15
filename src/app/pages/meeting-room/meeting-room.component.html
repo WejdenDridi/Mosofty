@@ -6,13 +6,15 @@
     </div>
   } @else if (meetingError()) {
     <div class="meeting-error-shell">
-      <div class="meeting-error-banner">
-        <div class="error-icon">⚠️</div>
-        <div>
-          <h3>Meeting load failed</h3>
-          <p>{{ meetingError() }}</p>
-          <button class="btn-primary" (click)="endMeeting()">Return to Dashboard</button>
+      <div class="error-panel">
+        <div class="error-header">
+          <div class="error-icon-large">⚠️</div>
+          <h2>Meeting load failed</h2>
         </div>
+        <p class="error-message">{{ meetingError() }}</p>
+        <button class="btn-error-primary" (click)="returnToDashboard()" [disabled]="isReturning()">
+          Return to Dashboard
+        </button>
       </div>
     </div>
   } @else if (meeting()) {
@@ -87,8 +89,12 @@
           }
 
           <div class="lobby-actions">
-            <button class="btn-primary start-btn" (click)="startMeeting()" [disabled]="!previewReady()">
-              Join Meeting Space
+            <button class="btn-primary start-btn" (click)="onJoinMeetingClick()" [disabled]="!canJoinMeeting()">
+              @if (isExternalMeetLink()) {
+                Open Google Meet Link
+              } @else {
+                Join Meeting Space
+              }
             </button>
             <button class="btn-secondary" (click)="endMeeting()">Return to Dashboard</button>
           </div>
@@ -125,7 +131,7 @@
             <div class="launcher-header">
               <img src="https://upload.wikimedia.org/wikipedia/commons/9/9b/Google_Meet_icon_%282020%29.svg" alt="Google Meet Logo" class="meet-logo" />
               <h3>
-                @if (meeting()?.meeting_link) {
+                 @if (isExternalMeetLink()) {
                   Google Meet Link Ready
                 } @else {
                   In-App Meeting Space
@@ -134,21 +140,26 @@
             </div>
             
             <p class="launcher-text">
-              @if (meeting()?.meeting_link) {
+               @if (isExternalMeetLink()) {
                 This meeting will take place inside Google Meet. Click the button below to join the call in a new tab.
               } @else {
                 This meeting is hosted in the app. Use the local camera preview and controls to join the session.
               }
             </p>
 
-            @if (meeting()?.meeting_link) {
-              <button class="btn-primary launch-btn" (click)="launchGoogleMeet()">
-                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-                Launch Google Meet Call
+             @if (isExternalMeetLink()) {
+              <button class="btn-primary launch-btn" (click)="launchGoogleMeet()" [disabled]="isLaunchingMeet()">
+                @if (isLaunchingMeet()) {
+                  <span class="spinner-small"></span>
+                  Opening Google Meet...
+                } @else {
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                  </svg>
+                  Launch Google Meet Call
+                }
               </button>
             } @else {
               <button class="btn-primary launch-btn" disabled>
@@ -168,6 +179,14 @@
               } @else {
                 <span class="info-link">No external meeting link provided.</span>
               }
+            </div>
+          
+            <!-- Invite members form -->
+            <div class="invite-panel">
+              <label for="invite-emails">Invite by email</label>
+              <input id="invite-emails" type="text" placeholder="Comma-separated emails" #inviteEmails />
+              <button class="btn-secondary" (click)="inviteMembers(inviteEmails.value)">Send Invites</button>
+              <div class="invite-message" *ngIf="inviteMessage">{{ inviteMessage }}</div>
             </div>
           </div>
         </div>

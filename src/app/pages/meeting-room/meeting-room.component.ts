@@ -32,7 +32,11 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
   readonly streamError = signal<string | null>(null);
   readonly previewError = signal<string | null>(null);
   readonly previewReady = computed(() => !!this.previewStream());
+  readonly canJoinMeeting = computed(() => this.previewReady() || !!this.meeting()?.meeting_link);
+  readonly shouldOpenMeetDirectly = computed(() => !!this.meeting()?.meeting_link && !this.previewReady());
   readonly isFullscreen = signal(false);
+  readonly isLaunchingMeet = signal(false);
+  readonly isReturning = signal(false);
 
   // Controls state
   readonly micOn = signal(true);
@@ -54,7 +58,8 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
       this.meetingId.set(id);
 
       if (!id) {
-        this.meetingError.set('Invalid meeting ID. Please verify the meeting link and try again.');
+        console.error('[MeetingRoomComponent] No meeting ID provided');
+        this.meetingError.set('Forbidden or invalid meeting link');
         this.isLoading.set(false);
         return;
       }
@@ -62,12 +67,13 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
       const { data, error } = await this.meetingsService.getMeetingById(id);
       if (error) {
         console.error('[MeetingRoomComponent] Failed to load meeting:', id, error);
-        this.meetingError.set(error.message || 'Failed to load the meeting.');
+        this.meetingError.set('Forbidden or invalid meeting link');
       } else if (!data) {
         console.error('[MeetingRoomComponent] Meeting not found for ID:', id);
-        this.meetingError.set('Meeting does not exist or you do not have access.');
+        this.meetingError.set('Forbidden or invalid meeting link');
       } else {
         console.log('[MeetingRoomComponent] Loaded meeting:', data.id, data.title);
+        console.log('[MeetingRoomComponent] Meeting link:', data.meeting_link);
         this.meeting.set(data);
       }
 
@@ -193,19 +199,130 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
       console.error('Error accessing media devices.', err);
       this.streamError.set(err.message || 'Could not access camera/microphone. Please ensure permissions are granted.');
       this.stopLocalStream();
+
+      if (!this.meeting()?.meeting_link) {
+        this.meetingState.set('waiting');
+      }
     }
+  }
+
+  // Invite members by comma-separated emails
+  inviteMessage: string | null = null;
+
+  async inviteMembers(emailsCsv: string) {
+    this.inviteMessage = null;
+    const raw = (emailsCsv || '').split(',').map(e => e.trim()).filter(Boolean);
+    if (raw.length === 0) {
+      this.inviteMessage = 'Please enter at least one email address.';
+      return;
+    }
+
+    try {
+      const { data, error } = await this.meetingsService.inviteToMeeting(this.meetingId() || '', raw);
+      if (error) {
+        console.error('Invite failure', error);
+        this.inviteMessage = error.message;
+        return;
+      }
+
+      this.inviteMessage = 'Invitations sent successfully.';
+      // Refresh meeting info
+      const { data: meetingData, error: mErr } = await this.meetingsService.getMeetingById(this.meetingId() || '');
+      if (!mErr && meetingData) {
+        this.meeting.set(meetingData);
+      }
+    } catch (err: any) {
+      console.error('Invite error', err);
+      this.inviteMessage = err?.message || 'Failed to send invites.';
+    }
+  }
+
+  onJoinMeetingClick() {
+    if (!this.canJoinMeeting()) {
+      return;
+    }
+
+     // If it's an external Google Meet link (not in-app), open it in a new tab
+     if (this.isExternalMeetLink()) {
+      this.launchGoogleMeet();
+      return;
+    }
+
+     // Otherwise, start the in-app meeting
+    this.startMeeting();
+  }
+
+  isInAppMeetingLink(url: string): boolean {
+    return url.includes('/meetings/') && (url.includes('localhost') || url.includes('127.0.0.1') || !url.includes('meet.google.com'));
+  }
+
+  isValidUrl(url: string): boolean {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  isExternalMeetLink(): boolean {
+    const link = this.meeting()?.meeting_link;
+    return !!link && !this.isInAppMeetingLink(link);
   }
 
   launchGoogleMeet() {
     const link = this.meeting()?.meeting_link;
-    if (link) {
-      console.log('[MeetingRoomComponent] Launching meeting link:', link);
-      window.open(link, '_blank', 'noopener,noreferrer');
+    console.log('[MeetingRoomComponent] launchGoogleMeet() called');
+    console.log('[MeetingRoomComponent] Current meeting:', this.meeting());
+    console.log('[MeetingRoomComponent] Meeting link value:', link);
+    
+    if (!link || link.trim() === '') {
+      console.warn('[MeetingRoomComponent] No meeting link available to launch');
+      this.streamError.set('Meeting link is not available. Please try again.');
       return;
     }
 
-    console.warn('[MeetingRoomComponent] No meeting link available to launch');
-    this.streamError.set('No external meeting link is configured for this meeting. You may still use the in-app room preview.');
+    if (!this.isValidUrl(link)) {
+      console.error('[MeetingRoomComponent] Invalid meeting link URL:', link);
+      this.streamError.set('Invalid meeting link format.');
+      return;
+    }
+
+    // Check if this is an in-app meeting link
+    if (this.isInAppMeetingLink(link)) {
+      console.log('[MeetingRoomComponent] In-app meeting link detected. Navigating in current tab.');
+      try {
+        this.isLaunchingMeet.set(true);
+        // For in-app links, just load the meeting directly (already here)
+        // No action needed - user is already in the meeting room
+        this.isLaunchingMeet.set(false);
+        return;
+      } catch (err: any) {
+        console.error('[MeetingRoomComponent] Error handling in-app link:', err);
+        this.streamError.set('Unable to process the meeting link.');
+        this.isLaunchingMeet.set(false);
+      }
+    }
+
+    try {
+      this.isLaunchingMeet.set(true);
+      console.log('[MeetingRoomComponent] Launching external meeting link:', link);
+      
+      // Open external link (Google Meet) in new tab with security parameters
+      const opened = window.open(link, '_blank', 'noopener,noreferrer');
+      
+      if (!opened || opened.closed) {
+        console.error('[MeetingRoomComponent] Failed to open link (popup blocked?)');
+        this.streamError.set('Browser blocked the popup. Please disable popup blocking and try again.');
+      } else {
+        console.log('[MeetingRoomComponent] ✓ Meeting link opened in new tab');
+      }
+    } catch (err: any) {
+      console.error('[MeetingRoomComponent] Error launching meeting link:', err);
+      this.streamError.set('Unable to open the meeting link. Please try again.');
+    } finally {
+      this.isLaunchingMeet.set(false);
+    }
   }
 
   toggleFullscreen() {
@@ -221,19 +338,31 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
     }
   }
 
-  endMeeting(): void {
+  returnToDashboard(): void {
     this.stopAllStreams();
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
 
     this.meetingState.set('waiting');
+    this.isReturning.set(true);
+    
+    // Navigate to dashboard after brief delay for smooth transition
+    setTimeout(() => {
+      this.router.navigate(['/dashboard']).catch(err => {
+        console.error('[MeetingRoomComponent] Navigation error:', err);
+        // Fallback to role-based navigation
+        if (this.authService.profileSignal()?.role === 'manager') {
+          this.router.navigate(['/manager-dashboard']);
+        } else {
+          this.router.navigate(['/employee-dashboard/meetings']);
+        }
+      });
+    }, 100);
+  }
 
-    if (this.authService.profileSignal()?.role === 'manager') {
-      this.router.navigate(['/manager-dashboard']);
-    } else {
-      this.router.navigate(['/employee-dashboard/meetings']);
-    }
+  endMeeting(): void {
+    this.returnToDashboard();
   }
 
   toggleMic(): void {

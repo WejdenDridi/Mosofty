@@ -58,7 +58,9 @@ export class MeetingsService {
       const data = await firstValueFrom(
         this.http.get<MeetingWithRelations>(`${this.apiUrl}/meetings/${id}`, { headers })
       );
-      console.log('[MeetingsService] Received meeting data:', data?.id);
+      console.log('[MeetingsService] Received meeting data:', data);
+      console.log('[MeetingsService] Meeting ID:', data?.id);
+      console.log('[MeetingsService] Meeting link:', data?.meeting_link);
       return { data: data || null, error: null };
     } catch (err: any) {
       console.error('[MeetingsService] Failed to load meeting by ID:', id, err);
@@ -148,6 +150,22 @@ export class MeetingsService {
       console.error('[MeetingsService] Failed to delete meeting:', err);
       const errMsg = err?.error?.error || err?.error?.details || err?.message || 'Failed to delete meeting';
       return { error: new Error(errMsg) };
+    }
+  }
+
+  async inviteToMeeting(meetingId: string, emails: string[]): Promise<{ data: any; error: Error | null }> {
+    try {
+      const headers = await this.getHeaders();
+      const data = await firstValueFrom(
+        this.http.post<any>(`${this.apiUrl}/meetings/${meetingId}/invite`, { emails }, { headers })
+      );
+
+      this.refreshMeetingsInBackground();
+      return { data, error: null };
+    } catch (err: any) {
+      console.error('[MeetingsService] Failed to invite users:', err);
+      const errMsg = err?.error?.error || err?.error?.details || err?.message || 'Failed to invite users';
+      return { data: null, error: new Error(errMsg) };
     }
   }
 }
