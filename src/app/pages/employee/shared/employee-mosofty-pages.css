@@ -38,7 +38,7 @@
   height: 100%;
   background: rgba(255, 255, 255, 0.95);
   border-right: 1px solid var(--border-light);
-  z-index: 40;
+  z-index: 100;
 }
 
 .emp-sidebar-top {
@@ -210,15 +210,19 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  padding: 8px;
-  border-radius: 10px;
+  padding: 12px;
+  border-radius: 12px;
   cursor: pointer;
-  transition: color 0.2s, background 0.2s;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .emp-logout:hover {
   color: var(--danger);
-  background: rgba(255, 75, 75, 0.08);
+  background: rgba(255, 75, 75, 0.12);
+  transform: scale(1.05);
 }
 
 .sidebar-backdrop {

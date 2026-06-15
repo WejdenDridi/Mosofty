@@ -1,14 +1,19 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { type EmailOtpType } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../models/database.types';
 import { SupabaseService } from './supabase.service';
+import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseService).client;
+  private readonly http = inject(HttpClient);
 
   readonly sessionSignal = signal<import('@supabase/supabase-js').Session | null>(null);
   readonly profileSignal = signal<Profile | null>(null);
+  readonly profileImageSignal = signal<string | null>(null);
 
   readonly isAuthenticated = computed(() => this.sessionSignal() !== null);
   readonly profile = computed(() => this.profileSignal());
@@ -131,6 +136,28 @@ export class AuthService {
     return { error: null };
   }
 
+  async requestPasswordReset(email: string): Promise<{ error: Error | null }> {
+    try {
+      await firstValueFrom(
+        this.http.post(`${environment.backendUrl}/auth/forgot-password`, { email })
+      );
+      return { error: null };
+    } catch (err: any) {
+      return { error: new Error(err.error?.error || 'Failed to request password reset.') };
+    }
+  }
+
+  async resetPassword(email: string, token: string, newPassword: string): Promise<{ error: Error | null }> {
+    try {
+      await firstValueFrom(
+        this.http.post(`${environment.backendUrl}/auth/reset-password`, { email, token, newPassword })
+      );
+      return { error: null };
+    } catch (err: any) {
+      return { error: new Error(err.error?.error || 'Failed to reset password.') };
+    }
+  }
+
   dashboardPathForRole(role: UserRole | undefined | null): string {
     if (role === 'manager') return '/manager-dashboard';
     return '/employee-dashboard/dashboard';
@@ -142,5 +169,36 @@ export class AuthService {
       data: { session }
     } = await this.supabase.auth.getSession();
     return !!session;
+  }
+
+  async updatePassword(password: string): Promise<{ error: Error | null }> {
+    const { error } = await this.supabase.auth.updateUser({ password });
+    return { error: error ? new Error(error.message) : null };
+  }
+
+  async getCurrentUser() {
+    await this.initializing;
+    const cached = this.sessionSignal()?.user;
+    if (cached) return cached;
+
+    const { data: { session }, error } = await this.supabase.auth.getSession();
+    if (error) {
+      console.error('[AuthService] getSession error:', error.message);
+      return null;
+    }
+    return session?.user ?? null;
+  }
+
+  async getAccessToken(): Promise<string | null> {
+    await this.initializing;
+    const cached = this.sessionSignal()?.access_token;
+    if (cached) return cached;
+
+    const { data: { session }, error } = await this.supabase.auth.getSession();
+    if (error) {
+      console.error('[AuthService] getSession error:', error.message);
+      return null;
+    }
+    return session?.access_token ?? null;
   }
 }

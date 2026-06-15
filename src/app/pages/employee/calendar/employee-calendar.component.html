@@ -1,8 +1,12 @@
 <div class="emp-inner-page">
   <header>
     <h1 class="emp-page-title">Calendar</h1>
-    <p class="emp-page-desc">Monthly view with deadlines, meetings, and task blocks.</p>
+    <p class="emp-page-desc">Monthly view with deadlines, meetings, and personal notes.</p>
   </header>
+
+  @if (errorMessage() && !noteModalOpen()) {
+    <div class="emp-form-banner error" role="alert">{{ errorMessage() }}</div>
+  }
 
   <div class="emp-cal-layout">
     <section class="glass-card" style="padding: 22px">
@@ -21,17 +25,16 @@
             class="emp-cal-cell"
             [class.muted]="!c.inMonth"
             [class.selected]="isSelected(c)"
+            [class.has-notes]="hasNotesOn(c.iso)"
             [disabled]="!c.inMonth || !c.iso"
             (click)="selectCell(c)"
           >
             @if (c.label !== '') {
               <span class="emp-cal-daynum">{{ c.label }}</span>
             }
-            @if (c.iso) {
+            @if (c.iso && hasNotesOn(c.iso)) {
               <div class="emp-cal-dots">
-                @for (ev of eventsOn(c.iso); track ev.id) {
-                  <span class="emp-cal-dot" [class]="ev.type"></span>
-                }
+                <span class="emp-cal-dot reminder" title="Has notes"></span>
               </div>
             }
           </button>
@@ -43,28 +46,90 @@
       <section class="glass-card" style="padding: 20px">
         <h3 style="margin: 0 0 12px; font-size: 1rem">Selected day</h3>
         @if (selectedIso(); as iso) {
-          @for (ev of eventsOn(iso); track ev.id) {
-            <div class="emp-event-pill" [class.deadline]="ev.type === 'deadline'" [class.meeting]="ev.type === 'meeting'">
-              <strong>{{ ev.time }}</strong> — {{ ev.title }}
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; text-transform: capitalize">{{ ev.type }}</div>
+          <p style="margin: 0 0 12px; color: var(--text-muted); font-size: 0.88rem">{{ formatNoteDate(iso) }}</p>
+          @for (note of selectedDayNotes(); track note.id) {
+            <div class="emp-event-pill reminder">
+              <strong>{{ note.title }}</strong>
+              @if (note.content) {
+                <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">{{ note.content }}</div>
+              }
             </div>
           } @empty {
-            <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem">No events on this date.</p>
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem">No notes on this date.</p>
           }
+          <button type="button" class="emp-btn-primary" style="margin-top: 12px; width: 100%;" (click)="openNoteModal()">Add note</button>
         } @else {
-          <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem">Click a date to see meetings, tasks, and deadlines.</p>
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem">Click a date to view or add personal notes.</p>
         }
       </section>
 
       <section class="glass-card" style="padding: 20px">
-        <h3 style="margin: 0 0 12px; font-size: 1rem">Upcoming</h3>
-        @for (ev of upcoming(); track ev.id) {
-          <div class="emp-event-pill" [class.deadline]="ev.type === 'deadline'" [class.meeting]="ev.type === 'meeting'">
-            <div style="font-size: 0.72rem; color: var(--text-muted)">{{ ev.date }} · {{ ev.time }}</div>
-            {{ ev.title }}
+        <h3 style="margin: 0 0 12px; font-size: 1rem">Upcoming notes</h3>
+        @for (note of upcomingNotes(); track note.id) {
+          <div class="emp-event-pill reminder">
+            <div style="font-size: 0.72rem; color: var(--text-muted)">{{ formatNoteDate(note.note_date) }}</div>
+            {{ note.title }}
           </div>
+        } @empty {
+          <p style="margin: 0; color: var(--text-muted); font-size: 0.88rem">No upcoming notes.</p>
         }
       </section>
     </aside>
   </div>
+
+  @if (noteModalOpen() && selectedIso(); as iso) {
+    <div class="emp-modal-backdrop" (click)="closeNoteModal()" role="presentation">
+      <div class="glass-card emp-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+        <button type="button" class="emp-modal-close" (click)="closeNoteModal()" aria-label="Close">×</button>
+        <h2 id="note-modal-title">Notes for {{ formatNoteDate(iso) }}</h2>
+
+        @if (successMessage()) {
+          <div class="emp-form-banner success" role="status">{{ successMessage() }}</div>
+        }
+        @if (errorMessage()) {
+          <div class="emp-form-banner error" role="alert">{{ errorMessage() }}</div>
+        }
+
+        @if (selectedDayNotes().length > 0) {
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+            @for (note of selectedDayNotes(); track note.id) {
+              <div class="emp-event-pill reminder" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                <div>
+                  <strong>{{ note.title }}</strong>
+                  @if (note.content) {
+                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">{{ note.content }}</div>
+                  }
+                </div>
+                <div style="display: flex; gap: 8px; flex-shrink: 0;">
+                  <button type="button" class="emp-btn-secondary" style="padding: 6px 10px; font-size: 0.75rem;" (click)="startEditNote(note)">Edit</button>
+                  <button type="button" class="emp-btn-secondary" style="padding: 6px 10px; font-size: 0.75rem;" (click)="deleteNote(note)">Delete</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <h3 style="margin: 0 0 12px; font-size: 0.95rem;">{{ editingNoteId() ? 'Edit note' : 'Add a note' }}</h3>
+        <form [formGroup]="noteForm" (ngSubmit)="saveNote()" style="display: flex; flex-direction: column; gap: 16px;">
+          <div>
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.85rem; color: var(--text-muted);">Title *</label>
+            <input type="text" formControlName="title" placeholder="Reminder title" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text);">
+          </div>
+          <div>
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.85rem; color: var(--text-muted);">Details</label>
+            <textarea formControlName="content" placeholder="Optional details..." rows="3" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); resize: vertical;"></textarea>
+          </div>
+          <div class="emp-modal-actions">
+            <button type="submit" class="emp-btn-primary" [disabled]="noteForm.invalid || isSaving()">
+              {{ isSaving() ? 'Saving…' : (editingNoteId() ? 'Update note' : 'Save note') }}
+            </button>
+            @if (editingNoteId()) {
+              <button type="button" class="emp-btn-secondary" (click)="cancelEdit()">Cancel edit</button>
+            }
+            <button type="button" class="emp-btn-secondary" (click)="closeNoteModal()">Close</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 </div>

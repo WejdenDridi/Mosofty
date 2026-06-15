@@ -1,396 +1,329 @@
 <div class="app-layout">
-  <!-- Left Sidebar -->
+  
+  <!-- 1. Sidebar Navigation -->
   <aside class="sidebar">
     <div class="sidebar-header">
-      <img src="assets/logo.png" alt="Mosofty Logo" style="width: 36px; height: 36px; object-fit: contain;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style="margin-right: 12px;">
+        <rect width="24" height="24" rx="6" fill="#3B82F6"/>
+        <path d="M16 8L10.5 13.5L8 11" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
       Mosofty
     </div>
     
     <ul class="nav-menu">
-      <li class="nav-item active">
-        <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+      <li class="nav-item" [class.active]="currentView() === 'overview'" (click)="currentView.set('overview')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         Overview
       </li>
-      <li class="nav-item">
-        <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      <li class="nav-item" [class.active]="currentView() === 'projects'" (click)="currentView.set('projects')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
         Projects
-        <svg class="expand-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </li>
-      <li class="nav-item">
-        <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+      <li class="nav-item" [class.active]="currentView() === 'tasks'" (click)="currentView.set('tasks')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
         Tasks
-        <svg class="expand-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </li>
-      <li class="nav-item">
-        <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
-        Reporting
+      <li class="nav-item" [class.active]="currentView() === 'meetings'" (click)="currentView.set('meetings')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+        Meetings
       </li>
-      <li class="nav-item">
-        <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        Users
+      <li class="nav-item" [class.active]="currentView() === 'team'" (click)="currentView.set('team')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Team Members
+      </li>
+      <li class="nav-item" [class.active]="currentView() === 'reports'" (click)="currentView.set('reports')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        Reports
+      </li>
+      <li class="nav-item" [class.active]="currentView() === 'messages'" (click)="currentView.set('messages')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        Messages
+      </li>
+      <li class="nav-item" [class.active]="currentView() === 'notifications'" (click)="currentView.set('notifications')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        Notifications
+      </li>
+      <li class="nav-item" [class.active]="currentView() === 'profile'" (click)="currentView.set('profile')">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        Profile
       </li>
     </ul>
 
-    <div class="sidebar-bottom" style="margin-top: auto;">
-      <ul class="nav-menu" style="padding: 0 16px 16px 16px;">
-        <li class="nav-item">
-          <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="4"></circle><line x1="21.17" y1="8" x2="12" y2="8"></line><line x1="3.95" y1="6.06" x2="8.54" y2="14"></line><line x1="10.88" y1="21.94" x2="15.46" y2="14"></line></svg>
-          Support
-        </li>
-        <li class="nav-item">
-          <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-          Settings
-        </li>
-      </ul>
-      
+    <!-- Bottom User Profile -->
+    <div class="sidebar-bottom">
       <div class="user-profile-card">
-        <div class="avatar">{{ auth.profileSignal()?.fullname?.charAt(0) || 'U' }}</div>
+        <img class="user-avatar-img" src="/w.png" alt="Profile Picture" />
         <div class="user-info">
-          <span class="name">{{ auth.profileSignal()?.fullname || 'Mohamed' }}</span>
-          <span class="email">{{ auth.profileSignal()?.email || 'mohamed@gmail.com' }}</span>
+          <span class="name">{{ auth.profileSignal()?.fullname || 'Ahmed Mohamed' }}</span>
+          <span class="email">{{ auth.profileSignal()?.email || 'ahmed@company.com' }}</span>
         </div>
-        <svg class="logout-icon" (click)="logout()" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        <button class="logout-btn" (click)="auth.signOut()" title="Logout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        </button>
       </div>
     </div>
   </aside>
 
-  <!-- Main Content Area -->
-  <main class="main-content-wrapper">
-    <!-- Top Header Bar -->
+  <!-- 2. Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Top Header -->
     <header class="top-header">
-      <div class="greeting">
-        <h1>Good Morning, <span class="highlight-green">{{ auth.profileSignal()?.fullname?.split(' ')?.[0] || 'Ahmed' }}!</span></h1>
+      <div class="header-left">
+        <h2 class="greeting">Good Morning, {{ auth.profileSignal()?.fullname?.split(' ')?.[0] || 'Ahmed' }}! 👋</h2>
       </div>
-      
-      <div class="header-actions">
-        <div class="search-bar-wrapper">
-          <svg class="search-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="text" class="search-bar" placeholder="Search">
+      <div class="header-right">
+        <div class="search-bar">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" placeholder="Search projects, tasks...">
         </div>
-        
-        <button class="notification-btn">
-          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-          <div class="notification-dot"></div>
+        <app-notification-dropdown></app-notification-dropdown>
+        <button class="icon-btn">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         </button>
-        
-        <div class="header-avatar">{{ auth.profileSignal()?.fullname?.charAt(0) || 'U' }}</div>
-        
-        <button class="btn-primary">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          Add Project
-        </button>
+        <div class="header-actions">
+          <button class="btn-soft" (click)="currentView.set('projects')">+ Add Project</button>
+          <button class="btn-soft" (click)="openAddTask()">+ Add Task</button>
+          <button class="btn-primary">Schedule Meeting</button>
+        </div>
       </div>
     </header>
 
-    @if (loadError()) {
-      <p class="banner error" style="margin: 20px 40px 0;">{{ loadError() }}</p>
-    }
-    @if (formMessage()) {
-      <p class="banner ok" style="margin: 20px 40px 0;">{{ formMessage() }}</p>
-    }
+    <!-- Main Scrollable Content -->
+    <main class="main-content">
 
-    <!-- Dashboard Scroll Area -->
-    <div class="dashboard-scroll-area">
+      @if (loadError()) {
+        <div class="alert alert-danger" role="alert" style="margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: rgba(239,68,68,0.1); color: #ef4444;">
+          {{ loadError() }}
+        </div>
+      }
+      @if (formMessage()) {
+        <div class="alert alert-info" role="status" style="margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: rgba(59,130,246,0.1); color: #3b82f6;">
+          {{ formMessage() }}
+        </div>
+      }
       
-      <div class="dashboard-main-grid">
+      @if (currentView() === 'overview') {
+        <h1 class="section-title">Dashboard Overview</h1>
         
-        <!-- Left Central Column -->
-        <div class="col-left">
-          
-          <!-- KPI Stats Grid (2x2) -->
-          <div class="kpi-grid">
-            <!-- Card 1 -->
-            <div class="stat-card">
-              <div class="stat-header">
-                <span class="stat-title">Total Tasks</span>
-                <svg class="dots-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
-              </div>
-              <div class="stat-body">
-                <span class="stat-value">{{ tasks().length || 50 }}</span>
-                <span class="stat-trend positive">↑ +12% vs last month</span>
-              </div>
-              <div class="stat-sparkline green-up"></div>
+        <!-- 3. Overview Statistics Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Total Projects</span>
+              <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></div>
             </div>
-
-            <!-- Card 2 -->
-            <div class="stat-card">
-              <div class="stat-header">
-                <span class="stat-title">In Progress</span>
-                <svg class="dots-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
-              </div>
-              <div class="stat-body">
-                <span class="stat-value">20</span>
-                <span class="stat-trend negative">↓ -2% vs last month</span>
-              </div>
-              <div class="stat-sparkline red-down"></div>
-            </div>
-
-            <!-- Card 3 -->
-            <div class="stat-card">
-              <div class="stat-header">
-                <span class="stat-title">Completed</span>
-                <svg class="dots-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
-              </div>
-              <div class="stat-body">
-                <span class="stat-value">25</span>
-                <span class="stat-trend positive">↑ +2%</span>
-              </div>
-              <div class="stat-sparkline green-up-smooth"></div>
-            </div>
-
-            <!-- Card 4 -->
-            <div class="stat-card">
-              <div class="stat-header">
-                <span class="stat-title">Pending</span>
-                <svg class="dots-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
-              </div>
-              <div class="stat-body">
-                <span class="stat-value">5</span>
-                <span class="stat-trend positive">↑ +2%</span>
-              </div>
-              <div class="stat-sparkline green-up-small"></div>
-            </div>
+            <div class="stat-value">24</div>
+            <div class="stat-bottom"><span class="stat-percent up">↑ 12%</span><span class="stat-label">this month</span></div>
           </div>
-
-          <!-- Central Lower: Recent Tasks -->
-          <div class="panel-section">
-            <h2 class="panel-title">Recent Tasks</h2>
-            <div class="recent-tasks-grid">
-              <!-- Task 1 -->
-              <div class="task-card">
-                <div class="task-card-header">
-                  <h3>Mobile App Redesign</h3>
-                  <svg class="open-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                </div>
-                <p class="task-desc">Redesigning the user interface, paying attention to its experience, and testing it.</p>
-                <div class="progress-bar-container"><div class="progress-bar" style="width: 70%"></div></div>
-                <div class="task-footer">
-                  <div class="tags">
-                    <span class="tag">Design</span>
-                    <span class="tag">Research</span>
-                  </div>
-                  <div class="avatar-group">
-                    <div class="avatar-small">A</div>
-                    <div class="avatar-small" style="background: #eab308; margin-left: -8px;">M</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Task 2 -->
-              <div class="task-card">
-                <div class="task-card-header">
-                  <h3>API Integration</h3>
-                  <svg class="open-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                </div>
-                <p class="task-desc">Integrating the new backend RESTful API with the updated frontend application.</p>
-                <div class="progress-bar-container"><div class="progress-bar" style="width: 40%"></div></div>
-                <div class="task-footer">
-                  <div class="tags">
-                    <span class="tag">Design</span>
-                    <span class="tag">Research</span>
-                  </div>
-                  <div class="avatar-group">
-                    <div class="avatar-small" style="background: #ef4444;">R</div>
-                    <div class="avatar-small" style="background: #3b82f6; margin-left: -8px;">S</div>
-                  </div>
-                </div>
-              </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Total Tasks</span>
+              <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></div>
             </div>
+            <div class="stat-value">156</div>
+            <div class="stat-bottom"><span class="stat-percent up">↑ 8%</span><span class="stat-label">this month</span></div>
           </div>
-
-          <!-- Central Bottom Split: Team Collab & Running Task Widget -->
-          <div class="bottom-split-grid">
-            
-            <!-- Team Collaboration -->
-            <div class="panel team-panel">
-              <div class="panel-header">
-                <h2>Team Collaboration</h2>
-                <button class="btn-outline-green">+ Add Member</button>
-              </div>
-              <ul class="team-list">
-                <li class="team-member">
-                  <div class="avatar-small" style="background: var(--accent);">M</div>
-                  <div class="info">
-                    <span class="name">Mohamed Moustafa</span>
-                    <span class="role">Mobile App Redesign</span>
-                  </div>
-                  <span class="status-badge bg-ok">Complete</span>
-                </li>
-                <li class="team-member">
-                  <div class="avatar-small" style="background: var(--warn);">A</div>
-                  <div class="info">
-                    <span class="name">Ahmed Radi</span>
-                    <span class="role">API Integration</span>
-                  </div>
-                  <span class="status-badge bg-warn" style="color: #000;">In progress</span>
-                </li>
-                <li class="team-member">
-                  <div class="avatar-small" style="background: var(--danger);">R</div>
-                  <div class="info">
-                    <span class="name">Rami Mohamed</span>
-                    <span class="role">Code Refactoring</span>
-                  </div>
-                  <span class="status-badge bg-danger">Pending</span>
-                </li>
-                <li class="team-member">
-                  <div class="avatar-small" style="background: #3b82f6;">S</div>
-                  <div class="info">
-                    <span class="name">Samir Moustafa</span>
-                    <span class="role">Database Migration</span>
-                  </div>
-                  <span class="status-badge bg-warn" style="color: #000;">In progress</span>
-                </li>
-              </ul>
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Completed Tasks</span>
+              <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></div>
             </div>
-
-            <!-- Running Task Widget -->
-            <div class="panel running-task-panel">
-              <h2>Running Task</h2>
-              <div class="widget-running-task">
-                <span class="val">25 tasks</span>
-                <div class="circular-progress">
-                  <div class="inner-circle">
-                    <span class="pct">45%</span>
-                  </div>
-                </div>
-                <div class="total-lbl">100 Task total</div>
-              </div>
+            <div class="stat-value">98</div>
+            <div class="stat-bottom"><span class="stat-percent up">↑ 15%</span><span class="stat-label">this month</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Team Members</span>
+              <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
             </div>
-
+            <div class="stat-value">18</div>
+            <div class="stat-bottom"><span class="stat-percent up">12 online</span><span class="stat-label">active now</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Meetings Today</span>
+              <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+            </div>
+            <div class="stat-value">3</div>
+            <div class="stat-bottom"><span class="stat-percent">2 upcoming</span><span class="stat-label">today</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-header">
+              <span class="stat-label">Productivity Rate</span>
+              <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div>
+            </div>
+            <div class="stat-value">72%</div>
+            <div class="stat-bottom"><span class="stat-percent up">↑ 5%</span><span class="stat-label">vs last week</span></div>
           </div>
         </div>
+      }
 
-        <!-- Right Sidebar Column -->
-        <div class="col-right">
-          
-          <!-- Upcoming Schedule -->
-          <div class="panel schedule-panel">
-            <div class="panel-header">
-              <h2>Upcoming Schedule</h2>
-              <div class="arrows">
-                <svg class="arrow-btn" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                <svg class="arrow-btn" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      @if (currentView() === 'projects') {
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Projects Management</h3>
+            <button class="btn-primary">+ Create Project</button>
+          </div>
+          <!-- 4. Projects Management Section -->
+          <div class="project-list">
+            <!-- Mock Project -->
+            <div class="project-card">
+              <div class="proj-info">
+                <div class="proj-title">Website Redesign <span class="badge-status bg-active" style="margin-left: 8px;">Active</span></div>
+                <div class="proj-desc">Overhaul landing page and improve conversion rates.</div>
+              </div>
+              <div class="proj-progress">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600;"><span>Progress</span><span>75%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 75%;"></div></div>
+              </div>
+              <div class="proj-meta">
+                <span style="font-size: 0.8rem; color: #64748B;">Due: Oct 24</span>
+                <button class="btn-soft" style="padding: 4px 12px;">Manage</button>
               </div>
             </div>
-            
-            <div class="calendar-strip">
-              <div class="day"><span>S</span><strong>11</strong></div>
-              <div class="day"><span>M</span><strong>12</strong></div>
-              <div class="day"><span>T</span><strong>13</strong></div>
-              <div class="day active"><span>W</span><strong>14</strong></div>
-              <div class="day"><span>T</span><strong>15</strong></div>
-              <div class="day"><span>F</span><strong>16</strong></div>
-              <div class="day"><span>S</span><strong>17</strong></div>
-            </div>
-
-            <div class="timeline">
-              <div class="time-slot">
-                <span class="time">7 AM</span>
-                <div class="event-card highlight">
-                  <div class="event-top">
-                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                    <span>07:00 AM - 10:00 AM</span>
-                  </div>
-                  <div class="event-mid">
-                    <h4>Morning Status</h4>
-                    <div class="avatar-group">
-                      <div class="avatar-mini">M</div>
-                      <div class="avatar-mini" style="background:#ef4444;margin-left:-6px;">A</div>
-                    </div>
-                  </div>
-                </div>
+            <!-- Mock Project -->
+            <div class="project-card">
+              <div class="proj-info">
+                <div class="proj-title">Mobile App Launch <span class="badge-status bg-pending" style="margin-left: 8px;">Pending</span></div>
+                <div class="proj-desc">Final QA testing before App Store submission.</div>
               </div>
-              <div class="time-slot">
-                <span class="time">10 AM</span>
-                <div class="event-line"></div>
+              <div class="proj-progress">
+                <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600;"><span>Progress</span><span>90%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 90%; background-color: var(--warning);"></div></div>
+              </div>
+              <div class="proj-meta">
+                <span style="font-size: 0.8rem; color: #64748B;">Due: Nov 05</span>
+                <button class="btn-soft" style="padding: 4px 12px;">Manage</button>
               </div>
             </div>
-            <a href="#" class="see-all-link">See All</a>
           </div>
-
-          <!-- Projects Panel -->
-          <div class="panel projects-panel">
-            <div class="panel-header">
-              <h2>Projects</h2>
-              <button class="btn-text">+ New</button>
-            </div>
-            <ul class="project-list">
-              <li class="project-item">
-                <div class="proj-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg></div>
-                <div class="proj-info">
-                  <h4>CodeCollab — Real-time Code Editor</h4>
-                  <span>Due Date: Nov 26, 2025</span>
-                </div>
-              </li>
-              <li class="project-item">
-                <div class="proj-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg></div>
-                <div class="proj-info">
-                  <h4>Database Migration</h4>
-                  <span>Due Date: Nov 26, 2025</span>
-                </div>
-              </li>
-              <li class="project-item">
-                <div class="proj-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></div>
-                <div class="proj-info">
-                  <h4>Code Refactoring</h4>
-                  <span>Due Date: Nov 26, 2025</span>
-                </div>
-              </li>
-              <li class="project-item">
-                <div class="proj-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></div>
-                <div class="proj-info">
-                  <h4>Develop RESTful API</h4>
-                  <span>Due Date: Nov 26, 2025</span>
-                </div>
-              </li>
-              <li class="project-item">
-                <div class="proj-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg></div>
-                <div class="proj-info">
-                  <h4>Mobile App Prototype</h4>
-                  <span>Due Date: Nov 26, 2025</span>
-                </div>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Quick Action Buttons -->
-          <div class="quick-actions">
-            <button class="btn-action primary">
-              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              Add Task
-            </button>
-            <button class="btn-action dark">
-              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-              Upload File
-            </button>
-            <button class="btn-action dark">
-              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
-              Create Folder
-            </button>
-          </div>
-
-          <!-- Activity Feed -->
-          <div class="panel activity-panel">
-            <h2>Activity Feed</h2>
-            <ul class="activity-list">
-              <li>
-                <div class="act-icon"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg></div>
-                <div class="act-text">
-                  <strong>Ahmed</strong> completed "API Integration"
-                </div>
-              </li>
-              <li>
-                <div class="act-icon"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></div>
-                <div class="act-text">
-                  <strong>Rami</strong> commented on "Mobile App Redesign"
-                </div>
-              </li>
-            </ul>
-            <a href="#" class="see-all-link">See All</a>
-          </div>
-
         </div>
-      </div>
-    </div>
-  </main>
+      }
+
+      @if (currentView() === 'tasks') {
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Task Management</h3>
+            <div>
+              <button class="btn-primary" (click)="openAddTask()">+ Create Task</button>
+            </div>
+          </div>
+          <div class="project-list">
+            @for (task of filteredTasks(); track task.id) {
+              <div class="project-card">
+                <div class="proj-info">
+                  <div class="proj-title">{{ task.title }} <span class="badge-status bg-active" style="margin-left: 8px;">{{ statusLabel(task.status) }}</span></div>
+                  <div class="proj-desc">{{ task.description || 'No description' }}</div>
+                </div>
+                <div class="proj-meta">
+                  <span style="font-size: 0.8rem; color: #64748B;">{{ task.project?.name || 'General' }} · Due: {{ fmtDate(task.due_date) }}</span>
+                  <span style="font-size: 0.8rem; color: #64748B;">{{ task.assignee?.fullname || task.assignee?.email || 'Unassigned' }}</span>
+                </div>
+              </div>
+            } @empty {
+              <p style="color: #64748B; padding: 16px;">No tasks yet. Create one to get started.</p>
+            }
+          </div>
+        </div>
+      }
+
+      @if (currentView() === 'add-task') {
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Create Task</h3>
+            <button class="btn-soft" (click)="currentView.set('tasks')">← Back to Tasks</button>
+          </div>
+          <form [formGroup]="taskForm" (ngSubmit)="createTask()" style="display: flex; flex-direction: column; gap: 16px; max-width: 600px; padding: 16px;">
+            <div>
+              <label style="display: block; margin-bottom: 6px; font-weight: 600;">Title *</label>
+              <input type="text" formControlName="title" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            </div>
+            <div>
+              <label style="display: block; margin-bottom: 6px; font-weight: 600;">Description</label>
+              <textarea formControlName="description" rows="3" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;"></textarea>
+            </div>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 140px;">
+                <label style="display: block; margin-bottom: 6px; font-weight: 600;">Assign to *</label>
+                <select formControlName="assigned_to" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                  <option value="">Select employee</option>
+                  @for (emp of employees(); track emp.id) {
+                    <option [value]="emp.id">{{ emp.fullname || emp.email }}</option>
+                  }
+                </select>
+              </div>
+              <div style="flex: 1; min-width: 140px;">
+                <label style="display: block; margin-bottom: 6px; font-weight: 600;">Project</label>
+                <select formControlName="project_id" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                  <option value="">No project</option>
+                  @for (p of projects(); track p.id) {
+                    <option [value]="p.id">{{ p.name }}</option>
+                  }
+                </select>
+              </div>
+              <div style="flex: 1; min-width: 140px;">
+                <label style="display: block; margin-bottom: 6px; font-weight: 600;">Due date</label>
+                <input type="date" formControlName="due_date" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+              </div>
+              <div style="flex: 1; min-width: 140px;">
+                <label style="display: block; margin-bottom: 6px; font-weight: 600;">Status</label>
+                <select formControlName="status" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                  <option value="To Do">To Do</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Done">Done</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <button type="submit" class="btn-primary" [disabled]="taskForm.invalid || isSubmitting()">
+                {{ isSubmitting() ? 'Creating…' : 'Create Task' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      @if (currentView() === 'meetings') {
+         <!-- 7. Meetings Section handled by standalone component or placeholder here -->
+         <app-meetings></app-meetings>
+      }
+
+      @if (currentView() === 'profile') {
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Profile Information</h3>
+            <button class="btn-primary">Edit Profile</button>
+          </div>
+          <div class="profile-content">
+            <img class="profile-avatar-large-img" src="/w.png" alt="Profile Picture" />
+            <div class="profile-details">
+              <div class="detail-group">
+                <label>Full Name</label>
+                <div class="detail-value">{{ auth.profileSignal()?.fullname || 'Ahmed Mohamed' }}</div>
+              </div>
+              <div class="detail-group">
+                <label>Email Address</label>
+                <div class="detail-value">{{ auth.profileSignal()?.email || 'ahmed@company.com' }}</div>
+              </div>
+              <div class="detail-group">
+                <label>Role</label>
+                <div class="detail-value">Manager</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Placeholders for other sections -->
+      @if (!['overview', 'projects', 'tasks', 'add-task', 'meetings', 'profile'].includes(currentView())) {
+        <div class="panel placeholder-view">
+          <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          <h2>{{ currentView() | titlecase }} Section</h2>
+          <p>This module is currently being developed following the clean SaaS design guidelines.</p>
+        </div>
+      }
+
+    </main>
+  </div>
 </div>

@@ -1,44 +1,77 @@
-<div class="verify-container">
-  <div class="verify-card">
-    <div class="header">
-      <h1>Verify your account</h1>
-      <p>We sent a 6-digit code to <strong>{{ email() }}</strong></p>
+<div class="auth-page-wrapper">
+  <!-- Decorative background circles in the body -->
+  <div class="bg-circle bg-circle-1"></div>
+  <div class="bg-circle bg-circle-2"></div>
+  
+  <div class="auth-card">
+    <!-- Left Section: Decorative banner with creative sentences -->
+    <div class="auth-banner">
+      <!-- Decorative Elements -->
+      <div class="banner-shape banner-shape-circle-top"></div>
+      <div class="banner-shape banner-shape-dots-top"></div>
+      <div class="banner-shape banner-shape-pills">
+        <div class="pill pill-1"></div>
+        <div class="pill pill-2"></div>
+        <div class="pill pill-3"></div>
+      </div>
+      <div class="banner-shape banner-shape-dots-bottom"></div>
+      <div class="banner-shape banner-shape-sphere-left"></div>
+      <div class="banner-shape banner-shape-orbit-bottom">
+        <div class="orbit-circle"></div>
+        <div class="orbit-sphere"></div>
+      </div>
+      <div class="banner-shape banner-shape-cross">×</div>
+
+      <!-- Left Side Text content -->
+      <div class="banner-content">
+        <h2>Identity Verification</h2>
+        <p>Complete authentication to securely access your workspace tasks, coordinates, and meetings.</p>
+      </div>
     </div>
 
-    <form [formGroup]="form" (ngSubmit)="onVerify()">
-      <div class="form-group">
-        <label for="otp">Enter 6-digit code</label>
-        <input 
-          type="text" 
-          id="otp" 
-          formControlName="otp" 
-          placeholder="000000" 
-          maxlength="6"
-          autocomplete="one-time-code"
-          [class.invalid]="form.get('otp')?.invalid && form.get('otp')?.touched"
-        >
-        @if (form.get('otp')?.invalid && form.get('otp')?.touched) {
-          <span class="error-text">Please enter a valid 6-digit code</span>
-        }
+    <!-- Right Section: OTP Form -->
+    <div class="auth-form-container">
+      <div class="logo-box">
+        <img src="/li.png" alt="Mosofty Logo" class="mosofty-logo" />
       </div>
+      
+      <h3 class="auth-greeting">Verify your account</h3>
+      <p class="auth-sub-greeting">We sent a 6-digit code to <strong>{{ email() }}</strong></p>
 
-      @if (error()) {
-        <div class="alert alert-error">
-          {{ error() }}
+      <form [formGroup]="form" (ngSubmit)="onVerify()">
+        <div class="form-field">
+          <label for="otp">Enter 6-digit code</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <input 
+              type="text" 
+              id="otp" 
+              formControlName="otp" 
+              placeholder="000000" 
+              maxlength="6"
+              autocomplete="one-time-code"
+              [class.invalid]="form.get('otp')?.invalid && form.get('otp')?.touched"
+            >
+          </div>
+          @if (form.get('otp')?.invalid && form.get('otp')?.touched) {
+            <span class="field-error">Please enter a valid 6-digit code</span>
+          }
         </div>
-      }
 
-      <button type="submit" [disabled]="submitting()" class="btn-primary">
-        @if (submitting()) {
-          Verifying...
-        } @else {
-          Confirm Code
+        @if (error()) {
+          <p class="error-message">{{ error() }}</p>
         }
-      </button>
-    </form>
 
-    <div class="footer">
-      <p>Didn't receive the code? <a href="javascript:void(0)" (click)="form.reset()">Try again</a></p>
+        <button type="submit" class="submit-btn" [disabled]="submitting()">
+          {{ submitting() ? 'Verifying...' : 'Confirm Code' }}
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>Didn't receive the code? <a href="javascript:void(0)" (click)="form.reset()">Try again</a></p>
+      </div>
     </div>
   </div>
 </div>

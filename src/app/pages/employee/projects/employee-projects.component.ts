@@ -1,6 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
-import type { MockProject } from '../shared/employee-mock.models';
-import { EmployeeMockStateService } from '../shared/employee-mock-state.service';
+import { Component, signal } from '@angular/core';
+
+export interface MockProject {
+  id: string;
+  name: string;
+  client: string;
+  deadline: string;
+  progress: number;
+  status: 'active' | 'on-hold' | 'completed';
+  team: { name: string; initial: string }[];
+  description: string;
+}
 
 @Component({
   standalone: true,
@@ -8,7 +17,11 @@ import { EmployeeMockStateService } from '../shared/employee-mock-state.service'
   templateUrl: './employee-projects.component.html'
 })
 export class EmployeeProjectsComponent {
-  readonly state = inject(EmployeeMockStateService);
+  readonly state = {
+    projects: signal<MockProject[]>([
+      { id: 'p1', name: 'Website Redesign', client: 'Acme Corp', deadline: 'Dec 1, 2026', progress: 50, status: 'active', team: [{ name: 'Ahmed', initial: 'A' }], description: 'Redesigning the corporate website.' }
+    ])
+  };
   readonly selected = signal<MockProject | null>(null);
 
   open(p: MockProject): void {

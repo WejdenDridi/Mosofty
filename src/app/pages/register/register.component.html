@@ -1,52 +1,131 @@
-<div class="shell">
-  <div class="card">
-    <h1>Create account</h1>
-    <p class="muted">Your role defaults to Employee. Managers are promoted in the database.</p>
+<div class="auth-page-wrapper">
+  <!-- Decorative background circles in the body -->
+  <div class="bg-circle bg-circle-1"></div>
+  <div class="bg-circle bg-circle-2"></div>
+  
+  <div class="auth-card">
+    <!-- Left Section: Decorative banner with creative sentences -->
+    <div class="auth-banner">
+      <!-- Decorative Elements -->
+      <div class="banner-shape banner-shape-circle-top"></div>
+      <div class="banner-shape banner-shape-dots-top"></div>
+      <div class="banner-shape banner-shape-pills">
+        <div class="pill pill-1"></div>
+        <div class="pill pill-2"></div>
+        <div class="pill pill-3"></div>
+      </div>
+      <div class="banner-shape banner-shape-dots-bottom"></div>
+      <div class="banner-shape banner-shape-sphere-left"></div>
+      <div class="banner-shape banner-shape-orbit-bottom">
+        <div class="orbit-circle"></div>
+        <div class="orbit-sphere"></div>
+      </div>
+      <div class="banner-shape banner-shape-cross">×</div>
 
-    <form [formGroup]="form" (ngSubmit)="onSubmit()">
-      <label>
-        Full Name
-        <input type="text" formControlName="fullname" autocomplete="name" />
-      </label>
-      @if (form.controls.fullname.touched && form.controls.fullname.invalid) {
-        <span class="field-error">Full name is required</span>
-      }
+      <!-- Left Side Text content -->
+      <div class="banner-content">
+        <h2>Welcome to Mosofty</h2>
+        <p>Join our collaborative workspace and start managing your tasks, schedules, and team meetings efficiently.</p>
+      </div>
+    </div>
 
-      <label>
-        Email
-        <input type="email" formControlName="email" autocomplete="email" />
-      </label>
-      @if (form.controls.email.touched && form.controls.email.invalid) {
-        <span class="field-error">Valid email is required</span>
-      }
+    <!-- Right Section: Register Form -->
+    <div class="auth-form-container">
+      <div class="logo-box">
+        <img src="/li.png" alt="Mosofty Logo" class="mosofty-logo" />
+      </div>
+      
+      <h3 class="auth-greeting">Join us today !</h3>
 
-      <label>
-        Password
-        <input type="password" formControlName="password" autocomplete="new-password" />
-      </label>
-      @if (form.controls.password.touched && form.controls.password.invalid) {
-        <span class="field-error">At least 8 characters</span>
-      }
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-field">
+          <label for="fullname">Full Name</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <input 
+              id="fullname"
+              type="text" 
+              formControlName="fullname" 
+              placeholder="Enter your full name" 
+              autocomplete="name" 
+            />
+          </div>
+          @if (form.controls.fullname.touched && form.controls.fullname.invalid) {
+            <span class="field-error">Full name is required</span>
+          }
+        </div>
 
-      <label>
-        Confirm password
-        <input type="password" formControlName="confirm" autocomplete="new-password" />
-      </label>
+        <div class="form-field">
+          <label for="email">Email</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <input 
+              id="email"
+              type="email" 
+              formControlName="email" 
+              placeholder="Enter your email address" 
+              autocomplete="email" 
+            />
+          </div>
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="field-error">Valid email is required</span>
+          }
+        </div>
 
-      @if (error()) {
-        <p class="error">{{ error() }}</p>
-      }
-      @if (info()) {
-        <p class="success">{{ info() }}</p>
-      }
+        <div class="form-field">
+          <label for="password">Password</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <input 
+              id="password"
+              type="password" 
+              formControlName="password" 
+              placeholder="••••••••••••" 
+              autocomplete="new-password" 
+            />
+          </div>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="field-error">At least 8 characters required</span>
+          }
+        </div>
 
-      <button type="submit" [disabled]="submitting()">{{ submitting() ? 'Creating…' : 'Sign up' }}</button>
-      <button type="button" class="secondary" routerLink="/login">Already registered? Sign in</button>
-    </form>
+        <div class="form-field">
+          <label for="confirm">Confirm password</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <input 
+              id="confirm"
+              type="password" 
+              formControlName="confirm" 
+              placeholder="••••••••••••" 
+              autocomplete="new-password" 
+            />
+          </div>
+        </div>
 
-    <p class="muted footer">
-      Need help?
-      <a routerLink="/login">Back to login</a>
-    </p>
+        @if (error()) {
+          <p class="error-message">{{ error() }}</p>
+        }
+        @if (info()) {
+          <p class="success-message">{{ info() }}</p>
+        }
+
+        <button type="submit" class="submit-btn" [disabled]="submitting()">
+          {{ submitting() ? 'Creating…' : 'Sign up' }}
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <p>Already registered? <a routerLink="/login">Sign in</a></p>
+      </div>
+    </div>
   </div>
 </div>

@@ -4,7 +4,7 @@
       <h1 class="page-title">My Profile</h1>
       <p class="page-subtitle">View and manage your personal information.</p>
     </div>
-    <button type="button" class="btn-outline">
+    <button type="button" class="btn-outline" (click)="showEditProfileModal.set(true)">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 20h9"></path>
         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Zm0 0L18 5"></path>
@@ -16,11 +16,20 @@
   <div class="profile-cards">
     <section class="card profile-main-card">
       <div class="profile-left">
-        <div class="avatar-wrapper">
-          <div class="profile-avatar-letter">W</div>
+        <div class="avatar-wrapper" style="position: relative; margin-bottom: 6px;">
+          @if (profileImage()) {
+            <img [src]="profileImage()" alt="Profile" class="profile-avatar-img" />
+          } @else {
+            <div class="profile-avatar-letter">{{ editFullname().charAt(0).toUpperCase() }}</div>
+          }
           <span class="status-dot"></span>
         </div>
-        <p class="profile-name">Mosofty</p>
+        <label class="photo-upload-btn-text" title="Update Photo">
+          <input type="file" hidden accept="image/*" (change)="onPhotoSelected($event)">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          Change Photo
+        </label>
+        <p class="profile-name">{{ editFullname() }}</p>
         <p class="profile-role">Developer</p>
         <p class="profile-role" style="font-size: 0.78rem; font-weight: 400; color: var(--profile-text-muted); margin-top: 8px;">Development Team</p>
       </div>
@@ -28,7 +37,7 @@
       <div class="profile-info-grid">
         <div class="info-item">
           <span class="info-label">Full Name</span>
-          <span class="info-value">Mosofty</span>
+          <span class="info-value">{{ editFullname() }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">Email</span>
@@ -36,7 +45,7 @@
         </div>
         <div class="info-item">
           <span class="info-label">Phone</span>
-          <span class="info-value">+216 55 123 456</span>
+          <span class="info-value">{{ editPhone() }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">Role</span>
@@ -44,7 +53,7 @@
         </div>
         <div class="info-item">
           <span class="info-label">Specialization</span>
-          <span class="info-value">Full Stack Developer</span>
+          <span class="info-value">{{ editSpecialization() }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">Department</span>
@@ -52,7 +61,7 @@
         </div>
         <div class="info-item">
           <span class="info-label">Location</span>
-          <span class="info-value">Tunis, Tunisia</span>
+          <span class="info-value">{{ editLocation() }}</span>
         </div>
         <div class="info-item">
           <span class="info-label">Joined</span>
@@ -83,23 +92,67 @@
     <section class="card settings-card">
       <h3>Account Settings</h3>
       <div class="settings-list">
-        <button type="button" class="settings-item">
+        <button type="button" class="settings-item" (click)="showPasswordModal.set(true)">
           <span>Change Password</span>
-          <span class="chevron">›</span>
-        </button>
-        <button type="button" class="settings-item">
-          <span>Notification Preferences</span>
-          <span class="chevron">›</span>
-        </button>
-        <button type="button" class="settings-item">
-          <span>Privacy Settings</span>
-          <span class="chevron">›</span>
-        </button>
-        <button type="button" class="settings-item">
-          <span>Account Settings</span>
           <span class="chevron">›</span>
         </button>
       </div>
     </section>
   </div>
+
+  @if (showPasswordModal()) {
+    <div class="password-modal-overlay" (click)="cancelPasswordChange()">
+      <div class="password-modal-content" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">Change Password</h3>
+        
+        <div class="modal-form-group">
+          <label>Actual Password</label>
+          <input type="password" placeholder="Enter current password" [ngModel]="actualPassword()" (ngModelChange)="actualPassword.set($event)">
+        </div>
+
+        <div class="modal-form-group">
+          <label>New Password</label>
+          <input type="password" placeholder="Enter new password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="cancelPasswordChange()">Cancel</button>
+          <button type="button" class="btn-confirm" (click)="confirmPasswordChange()" [disabled]="!actualPassword() || !newPassword()">Confirm</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showEditProfileModal()) {
+    <div class="password-modal-overlay" (click)="cancelEditProfile()">
+      <div class="password-modal-content edit-profile-content" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">Edit Profile</h3>
+        
+        <div class="modal-form-group">
+          <label>Full Name</label>
+          <input type="text" [ngModel]="editFullname()" (ngModelChange)="editFullname.set($event)">
+        </div>
+
+        <div class="modal-form-group">
+          <label>Phone</label>
+          <input type="text" [ngModel]="editPhone()" (ngModelChange)="editPhone.set($event)">
+        </div>
+
+        <div class="modal-form-group">
+          <label>Specialization</label>
+          <input type="text" [ngModel]="editSpecialization()" (ngModelChange)="editSpecialization.set($event)">
+        </div>
+
+        <div class="modal-form-group">
+          <label>Location</label>
+          <input type="text" [ngModel]="editLocation()" (ngModelChange)="editLocation.set($event)">
+        </div>
+
+        <div class="modal-actions" style="margin-top: 16px;">
+          <button type="button" class="btn-cancel" (click)="cancelEditProfile()">Cancel</button>
+          <button type="button" class="btn-confirm" (click)="confirmEditProfile()" [disabled]="!editFullname()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  }
 </div>

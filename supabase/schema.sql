@@ -106,6 +106,12 @@ create policy "projects_select_employee_assigned"
     )
   );
 
+drop policy if exists "projects_select_all_authenticated" on public.projects;
+create policy "projects_select_all_authenticated"
+  on public.projects for select
+  to authenticated
+  using (true);
+
 -- ─── RLS: tasks ──────────────────────────────────────────────────────────
 drop policy if exists "tasks_select_assignee_or_manager" on public.tasks;
 create policy "tasks_select_assignee_or_manager"
@@ -122,6 +128,15 @@ create policy "tasks_insert_managers"
   to authenticated
   with check (
     public.is_manager()
+    and created_by = auth.uid()
+  );
+
+drop policy if exists "tasks_insert_self" on public.tasks;
+create policy "tasks_insert_self"
+  on public.tasks for insert
+  to authenticated
+  with check (
+    assigned_to = auth.uid()
     and created_by = auth.uid()
   );
 
@@ -148,3 +163,223 @@ create policy "tasks_delete_managers"
 -- update public.profiles set role = 'manager' where email = 'your@email.com';
 
 
+-- ─── MEETINGS MODULE ──────────────────────────────────────────────────────
+
+drop table if exists public.meeting_participants cascade;
+drop table if exists public.meetings cascade;
+drop table if exists public.system_settings cascade;
+
+-- System Settings (for OAuth Tokens)
+create table public.system_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.system_settings enable row level security;
+
+-- Meetings table
+create table public.meetings (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text default '',
+  meeting_date date,
+  start_time time,
+  end_time time,
+  meeting_type text not null default 'Online' check (meeting_type in ('Online', 'In-person')),
+  meeting_mode text not null default 'scheduled' check (meeting_mode in ('scheduled', 'instant')),
+  status text not null default 'active',
+  meeting_link text,
+  google_event_id text,
+  created_by uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint meetings_schedule_check check (meeting_mode = 'instant' or (meeting_date is not null and start_time is not null and end_time is not null))
+);
+
+create index if not exists meetings_created_by_idx on public.meetings (created_by);
+create index if not exists meetings_date_idx on public.meetings (meeting_date);
+
+alter table public.meetings enable row level security;
+
+-- Meeting participants join table
+create table public.meeting_participants (
+  id uuid primary key default gen_random_uuid(),
+  meeting_id uuid not null references public.meetings (id) on delete cascade,
+  employee_id uuid not null references public.profiles (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  created_at timestamptz not null default now(),
+  unique (meeting_id, employee_id)
+);
+
+create index if not exists meeting_participants_meeting_idx on public.meeting_participants (meeting_id);
+create index if not exists meeting_participants_employee_idx on public.meeting_participants (employee_id);
+
+alter table public.meeting_participants enable row level security;
+
+-- RLS: system_settings (allow managers to view/manage settings)
+create policy "system_settings_read_managers"
+  on public.system_settings for select
+  to authenticated
+  using (public.is_manager());
+
+create policy "system_settings_write_managers"
+  on public.system_settings for all
+  to authenticated
+  using (public.is_manager())
+  with check (public.is_manager());
+
+-- RLS: meetings
+create policy "meetings_select_policy"
+  on public.meetings for select
+  to authenticated
+  using (
+    created_by = auth.uid()
+    or exists (
+      select 1 from public.meeting_participants mp
+      where mp.meeting_id = meetings.id
+        and mp.employee_id = auth.uid()
+    )
+    or public.is_manager()
+  );
+
+create policy "meetings_insert_policy"
+  on public.meetings for insert
+  to authenticated
+  with check (auth.uid() = created_by);
+
+create policy "meetings_update_policy"
+  on public.meetings for update
+  to authenticated
+  using (
+    created_by = auth.uid()
+    or public.is_manager()
+  );
+
+create policy "meetings_delete_policy"
+  on public.meetings for delete
+  to authenticated
+  using (
+    created_by = auth.uid()
+    or public.is_manager()
+  );
+
+-- RLS: meeting_participants
+create policy "participants_select_policy"
+  on public.meeting_participants for select
+  to authenticated
+  using (
+    employee_id = auth.uid()
+    or public.is_manager()
+    or exists (
+      select 1 from public.meetings m
+      where m.id = meeting_participants.meeting_id
+        and m.created_by = auth.uid()
+    )
+  );
+
+create policy "participants_insert_policy"
+  on public.meeting_participants for insert
+  to authenticated
+  with check (
+    public.is_manager()
+    or exists (
+      select 1 from public.meetings m
+      where m.id = meeting_participants.meeting_id
+        and m.created_by = auth.uid()
+    )
+  );
+
+create policy "participants_delete_policy"
+  on public.meeting_participants for delete
+  to authenticated
+  using (
+    public.is_manager()
+    or exists (
+      select 1 from public.meetings m
+      where m.id = meeting_participants.meeting_id
+        and m.created_by = auth.uid()
+    )
+  );
+
+-- ─── NOTIFICATIONS MODULE ──────────────────────────────────────────────────────
+
+drop table if exists public.notifications cascade;
+
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  employee_id uuid not null references public.profiles(id) on delete cascade,
+  type text not null,
+  title text not null,
+  message text not null,
+  related_meeting_id uuid references public.meetings(id) on delete cascade,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.notifications enable row level security;
+
+create policy "notifications_select_policy"
+  on public.notifications for select
+  to authenticated
+  using (employee_id = auth.uid());
+
+create policy "notifications_update_policy"
+  on public.notifications for update
+  to authenticated
+  using (employee_id = auth.uid());
+
+create policy "notifications_insert_policy"
+  on public.notifications for insert
+  to authenticated
+  with check (true);
+
+-- Enable Realtime for notifications
+begin;
+  drop publication if exists supabase_realtime;
+  create publication supabase_realtime;
+commit;
+alter publication supabase_realtime add table public.notifications;
+
+-- ─── CALENDAR NOTES MODULE ────────────────────────────────────────────────────
+
+create table if not exists public.calendar_notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  note_date date not null,
+  title text not null,
+  content text default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists calendar_notes_user_date_idx on public.calendar_notes (user_id, note_date);
+
+alter table public.calendar_notes enable row level security;
+
+drop policy if exists "calendar_notes_select_own" on public.calendar_notes;
+create policy "calendar_notes_select_own"
+  on public.calendar_notes for select
+  to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "calendar_notes_insert_own" on public.calendar_notes;
+create policy "calendar_notes_insert_own"
+  on public.calendar_notes for insert
+  to authenticated
+  with check (user_id = auth.uid());
+
+drop policy if exists "calendar_notes_update_own" on public.calendar_notes;
+create policy "calendar_notes_update_own"
+  on public.calendar_notes for update
+  to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists "calendar_notes_delete_own" on public.calendar_notes;
+create policy "calendar_notes_delete_own"
+  on public.calendar_notes for delete
+  to authenticated
+  using (user_id = auth.uid());
+
+grant select, insert, update, delete on public.calendar_notes to authenticated;
+grant all on public.calendar_notes to service_role;

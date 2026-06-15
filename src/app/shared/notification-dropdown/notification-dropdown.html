@@ -1,0 +1,45 @@
+<div class="notification-container" (click)="$event.stopPropagation()">
+  <!-- Bell Icon -->
+  <button type="button" class="emp-icon-btn has-dot" aria-label="Notifications" (click)="toggleDropdown()">
+    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+    <span class="emp-dot-green" *ngIf="unreadCount() > 0">{{ unreadCount() }}</span>
+  </button>
+
+  <!-- Dropdown Panel -->
+  <div class="notification-dropdown" *ngIf="isOpen()">
+    <div class="dropdown-header">
+      <h3>Notifications</h3>
+      <span class="badge">{{ unreadCount() }} New</span>
+    </div>
+    
+    <div class="dropdown-body">
+      <div *ngIf="notifications().length === 0" class="empty-state">
+        <p>No notifications yet.</p>
+      </div>
+      
+      <div *ngFor="let notif of notifications()" class="notification-item" [class.unread]="!notif.is_read">
+        <div class="notif-content">
+          <div class="notif-title">{{ notif.title }}</div>
+          <div class="notif-message">{{ notif.message }}</div>
+          <div class="notif-time">{{ notif.created_at | date:'short' }}</div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="notif-actions" *ngIf="notif.type === 'meeting_invitation' && !notif.is_read">
+          <button class="btn-primary-small" (click)="acceptMeeting(notif.related_meeting_id, notif.id)">Accept</button>
+          <button class="btn-soft-small" (click)="rejectMeeting(notif.related_meeting_id, notif.id)">Reject</button>
+        </div>
+        <div class="notif-actions" *ngIf="notif.type === 'instant_meeting_started' && !notif.is_read">
+          <button class="btn-primary-small" (click)="joinMeeting(notif.related_meeting_id, notif.id)">Join Now</button>
+        </div>
+        
+        <button *ngIf="!notif.is_read && notif.type !== 'meeting_invitation' && notif.type !== 'instant_meeting_started'" class="mark-read-btn" (click)="markAsRead(notif.id)">
+          &times;
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

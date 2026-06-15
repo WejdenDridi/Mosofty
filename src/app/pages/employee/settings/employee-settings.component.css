@@ -272,3 +272,135 @@
     display: none;
   }
 }
+
+/* Password Modal */
+.password-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.password-modal-content {
+  background-color: var(--profile-surface);
+  width: 320px;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid var(--profile-border);
+  animation: modal-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modal-pop {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--profile-text);
+  text-align: center;
+}
+
+.modal-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-form-group label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--profile-text-muted);
+}
+
+.modal-form-group input {
+  padding: 10px 12px;
+  border: 1px solid var(--profile-border);
+  border-radius: 8px;
+  background-color: var(--profile-bg);
+  color: var(--profile-text);
+  font-size: 0.85rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.modal-form-group input:focus {
+  border-color: var(--profile-accent);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.btn-cancel {
+  flex: 1;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid var(--profile-border);
+  border-radius: 8px;
+  color: var(--profile-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-cancel:hover {
+  background-color: var(--profile-bg);
+}
+
+.btn-confirm {
+  flex: 1;
+  padding: 10px;
+  background: var(--profile-accent);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-confirm:hover:not([disabled]) {
+  background-color: #2563eb;
+}
+
+.btn-confirm[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.edit-profile-content {
+  width: 360px;
+}
+
+/* Photo Upload Button Text */
+.photo-upload-btn-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--profile-text-muted);
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: color 0.2s;
+}
+
+.photo-upload-btn-text:hover {
+  color: var(--profile-accent);
+}

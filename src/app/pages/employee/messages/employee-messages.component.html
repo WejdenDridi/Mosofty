@@ -6,7 +6,7 @@
 
   <div class="glass-card emp-chat-layout">
     <div class="emp-conv-list">
-      @for (c of mock.conversations(); track c.id) {
+      @for (c of conversations(); track c.id) {
         <button type="button" class="emp-conv-item" [class.active]="activeId() === c.id" (click)="select(c.id)">
           <span class="emp-conv-av">{{ c.initial }}</span>
           <div style="min-width: 0">

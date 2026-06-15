@@ -1,9 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { TitleCasePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import type { Project, TaskWithRelations } from '../../models/database.types';
 import { AuthService } from '../../core/auth.service';
 import { TaskService } from '../../core/task.service';
+import { MeetingsComponent } from '../../shared/meetings/meetings.component';
+import { NotificationDropdown } from '../../shared/notification-dropdown/notification-dropdown';
 
 interface ProgressRow {
   projectName: string;
@@ -14,7 +17,7 @@ interface ProgressRow {
 @Component({
   standalone: true,
   selector: 'app-manager-dashboard',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MeetingsComponent, TitleCasePipe, NotificationDropdown],
   templateUrl: './manager-dashboard.component.html',
   styleUrl: './manager-dashboard.component.css'
 })
@@ -29,6 +32,12 @@ export class ManagerDashboardComponent implements OnInit {
   readonly tasks = signal<TaskWithRelations[]>([]);
   readonly loadError = signal<string | null>(null);
   readonly formMessage = signal<string | null>(null);
+  readonly isSubmitting = signal(false);
+
+  // Navigation & UI State
+  readonly currentView = signal<'overview' | 'projects' | 'tasks' | 'add-task' | 'meetings' | 'team' | 'reports' | 'messages' | 'notifications' | 'profile'>('overview');
+  readonly taskStatusFilter = signal<'all' | 'To Do' | 'In Progress' | 'Done'>('all');
+  readonly taskSearchQuery = signal<string>('');
 
   readonly projectForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -40,7 +49,8 @@ export class ManagerDashboardComponent implements OnInit {
     description: [''],
     due_date: [''],
     project_id: [''],
-    assigned_to: ['', Validators.required]
+    assigned_to: ['', Validators.required],
+    status: ['To Do' as 'To Do' | 'In Progress' | 'Done', Validators.required]
   });
 
   readonly progressRows = computed<ProgressRow[]>(() => {
@@ -56,13 +66,25 @@ export class ManagerDashboardComponent implements OnInit {
         map.set(key, row);
       }
       row.total += 1;
-      if (t.status === 'done') row.done += 1;
+      if (t.status === 'Done') row.done += 1;
     }
 
     return Array.from(map.entries())
       .map(([projectName, v]) => ({ projectName, total: v.total, done: v.done }))
       .filter((r) => r.total > 0)
       .sort((a, b) => b.total - a.total);
+  });
+
+  readonly filteredTasks = computed(() => {
+    const status = this.taskStatusFilter();
+    const query = this.taskSearchQuery().toLowerCase();
+    
+    return this.tasks().filter(t => {
+      const matchStatus = status === 'all' || t.status.toLowerCase() === status.toLowerCase();
+      const matchSearch = !query || t.title.toLowerCase().includes(query) || (t.description || '').toLowerCase().includes(query);
+      
+      return matchStatus && matchSearch;
+    });
   });
 
   ngOnInit(): void {
@@ -73,32 +95,38 @@ export class ManagerDashboardComponent implements OnInit {
     this.loadError.set(null);
     this.formMessage.set(null);
 
-    const [emp, proj, allTasks] = await Promise.all([
-      this.tasksApi.listEmployees(),
-      this.tasksApi.listProjects(),
-      this.tasksApi.listAllTasks()
-    ]);
+    try {
+      const [emp, proj, allTasks] = await Promise.all([
+        this.tasksApi.listEmployees(),
+        this.tasksApi.listProjects(),
+        this.tasksApi.listAllTasks()
+      ]);
 
-    if (emp.error) {
-      this.loadError.set(emp.error.message);
-      return;
-    }
-    if (proj.error) {
-      this.loadError.set(proj.error.message);
-      return;
-    }
-    if (allTasks.error) {
-      this.loadError.set(allTasks.error.message);
-      return;
-    }
+      if (emp.error) {
+        this.loadError.set(emp.error.message);
+        return;
+      }
+      if (proj.error) {
+        this.loadError.set(proj.error.message);
+        return;
+      }
+      if (allTasks.error) {
+        this.loadError.set(allTasks.error.message);
+        return;
+      }
 
-    this.employees.set(emp.data);
-    this.projects.set(proj.data);
-    this.tasks.set(allTasks.data);
+      this.employees.set(emp.data);
+      this.projects.set(proj.data);
+      this.tasks.set(allTasks.data);
 
-    const pid = this.taskForm.controls.project_id.value;
-    if (pid && !proj.data.some((p) => p.id === pid)) {
-      this.taskForm.patchValue({ project_id: '' });
+      const pid = this.taskForm.controls.project_id.value;
+      if (pid && !proj.data.some((p) => p.id === pid)) {
+        this.taskForm.patchValue({ project_id: '' });
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load dashboard data.';
+      console.error('[ManagerDashboard] reload error:', err);
+      this.loadError.set(message);
     }
   }
 
@@ -123,6 +151,20 @@ export class ManagerDashboardComponent implements OnInit {
     await this.reload();
   }
 
+  openAddTask(): void {
+    this.formMessage.set(null);
+    this.loadError.set(null);
+    this.taskForm.reset({
+      title: '',
+      description: '',
+      due_date: '',
+      project_id: '',
+      assigned_to: '',
+      status: 'To Do'
+    });
+    this.currentView.set('add-task');
+  }
+
   async createTask(): Promise<void> {
     this.formMessage.set(null);
     if (this.taskForm.invalid) {
@@ -131,34 +173,49 @@ export class ManagerDashboardComponent implements OnInit {
     }
 
     const me = this.auth.profileSignal()?.id;
-    if (!me) return;
-
-    const raw = this.taskForm.getRawValue();
-    const project_id = raw.project_id || null;
-
-    const { error } = await this.tasksApi.createTask({
-      title: raw.title,
-      description: raw.description.trim(),
-      due_date: raw.due_date || null,
-      project_id,
-      assigned_to: raw.assigned_to,
-      created_by: me
-    });
-
-    if (error) {
-      this.formMessage.set(error.message);
+    if (!me) {
+      this.formMessage.set('You must be signed in to create a task.');
       return;
     }
 
-    this.taskForm.reset({
-      title: '',
-      description: '',
-      due_date: '',
-      project_id: '',
-      assigned_to: ''
-    });
-    this.formMessage.set('Task assigned.');
-    await this.reload();
+    this.isSubmitting.set(true);
+
+    try {
+      const raw = this.taskForm.getRawValue();
+
+      const { error } = await this.tasksApi.createTask({
+        title: raw.title,
+        description: raw.description.trim(),
+        due_date: raw.due_date || null,
+        project_id: raw.project_id || null,
+        assigned_to: raw.assigned_to,
+        created_by: me,
+        status: raw.status
+      });
+
+      if (error) {
+        this.formMessage.set(error.message);
+        return;
+      }
+
+      this.taskForm.reset({
+        title: '',
+        description: '',
+        due_date: '',
+        project_id: '',
+        assigned_to: '',
+        status: 'To Do'
+      });
+      this.formMessage.set('Task assigned.');
+      this.currentView.set('tasks');
+      await this.reload();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to create task.';
+      console.error('[ManagerDashboard] createTask error:', err);
+      this.formMessage.set(message);
+    } finally {
+      this.isSubmitting.set(false);
+    }
   }
 
   async deleteTask(task: TaskWithRelations): Promise<void> {
@@ -172,13 +229,14 @@ export class ManagerDashboardComponent implements OnInit {
 
   statusLabel(raw: TaskWithRelations['status']): string {
     switch (raw) {
-      case 'todo':
-        return 'To do';
-      case 'in progress':
-        return 'In progress';
-      case 'done':
-        return 'Done';
+      case 'To Do':
+        return 'To Do';
+      case 'In Progress':
+        return 'In Progress';
+      case 'Done':
+        return 'Completed';
     }
+    return raw;
   }
 
   async logout(): Promise<void> {

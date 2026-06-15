@@ -1,52 +1,91 @@
 {
-  "hash": "447453ad",
-  "configHash": "86da62e6",
-  "lockfileHash": "03d8874d",
-  "browserHash": "9b40c81b",
+  "hash": "70a0a125",
+  "configHash": "b21d96d8",
+  "lockfileHash": "94f9058e",
+  "browserHash": "1b596822",
   "optimized": {
+    "@angular/common": {
+      "src": "../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
+      "file": "@angular_common.js",
+      "fileHash": "e56617fb",
+      "needsInterop": false
+    },
+    "@angular/common/http": {
+      "src": "../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
+      "file": "@angular_common_http.js",
+      "fileHash": "56c486d1",
+      "needsInterop": false
+    },
     "@angular/core": {
       "src": "../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "ed2a4bc2",
+      "fileHash": "6e43389a",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "cac9ef46",
+      "fileHash": "77afb392",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "d8b311ae",
+      "fileHash": "cd03186e",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "2b6f0adf",
+      "fileHash": "3a81f1c7",
       "needsInterop": false
     },
     "@supabase/supabase-js": {
       "src": "../../../../../../node_modules/@supabase/supabase-js/dist/index.mjs",
       "file": "@supabase_supabase-js.js",
-      "fileHash": "29ede89f",
+      "fileHash": "a7c7f442",
+      "needsInterop": false
+    },
+    "rxjs": {
+      "src": "../../../../../../node_modules/rxjs/dist/esm5/index.js",
+      "file": "rxjs.js",
+      "fileHash": "e9494fbe",
+      "needsInterop": false
+    },
+    "rxjs/operators": {
+      "src": "../../../../../../node_modules/rxjs/dist/esm5/operators/index.js",
+      "file": "rxjs_operators.js",
+      "fileHash": "b818e1f4",
       "needsInterop": false
     }
   },
   "chunks": {
-    "chunk-ZBRLOMFL": {
-      "file": "chunk-ZBRLOMFL.js"
+    "chunk-SGZFIWIS": {
+      "file": "chunk-SGZFIWIS.js"
     },
-    "chunk-HNQ2RMTB": {
-      "file": "chunk-HNQ2RMTB.js"
+    "chunk-6RX462KH": {
+      "file": "chunk-6RX462KH.js"
     },
-    "chunk-CBLTH3VL": {
-      "file": "chunk-CBLTH3VL.js"
+    "chunk-UV5U6OSY": {
+      "file": "chunk-UV5U6OSY.js"
     },
-    "chunk-GY2V2KO6": {
-      "file": "chunk-GY2V2KO6.js"
+    "chunk-6YEHIX6W": {
+      "file": "chunk-6YEHIX6W.js"
+    },
+    "chunk-JQ6RRHG5": {
+      "file": "chunk-JQ6RRHG5.js"
+    },
+    "chunk-SBSMVQ5Z": {
+      "file": "chunk-SBSMVQ5Z.js"
+    },
+    "chunk-NBVITAEE": {
+      "file": "chunk-NBVITAEE.js"
+    },
+    "chunk-RMWPIV7X": {
+      "file": "chunk-RMWPIV7X.js"
+    },
+    "chunk-IALUSGKI": {
+      "file": "chunk-IALUSGKI.js"
     }
   }
 }

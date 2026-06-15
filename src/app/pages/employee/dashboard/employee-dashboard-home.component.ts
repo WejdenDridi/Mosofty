@@ -1,17 +1,17 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import type { TaskStatus, TaskWithRelations } from '../../../models/database.types';
+import { CommonModule } from '@angular/common';
+import type { TaskStatus, TaskWithRelations, Attendance } from '../../../models/database.types';
 import { AuthService } from '../../../core/auth.service';
 import { TaskService } from '../../../core/task.service';
-
-export type TaskPriority = 'high' | 'medium' | 'low';
+import { AttendanceService } from '../../../core/attendance.service';
+import { MeetingsService } from '../../../core/meetings.service';
 
 export interface DisplayTask {
   id: string;
   title: string;
   description: string;
-  priority: TaskPriority;
-  deadlineLabel: string;
+  due_dateLabel: string;
   progress: number;
   status: TaskStatus;
   avatars: string[];
@@ -20,101 +20,65 @@ export interface DisplayTask {
 @Component({
   standalone: true,
   selector: 'app-employee-dashboard-home',
-  imports: [RouterLink],
+  imports: [RouterLink, CommonModule],
   templateUrl: './employee-dashboard-home.component.html'
 })
 export class EmployeeDashboardHomeComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly tasksApi = inject(TaskService);
+  private readonly attendanceApi = inject(AttendanceService);
+  private readonly meetingsApi = inject(MeetingsService);
 
   readonly rows = signal<TaskWithRelations[]>([]);
   readonly loadError = signal<string | null>(null);
   readonly busyId = signal<string | null>(null);
+  
+  readonly currentAttendance = signal<Attendance | null>(null);
+  readonly checkingInOut = signal<boolean>(false);
 
-  private readonly demoTasks: DisplayTask[] = [
-    {
-      id: 'demo-1',
-      title: 'Design Mobile Login Screen',
-      description: 'High-fidelity mockups and handoff specs for mobile auth.',
-      priority: 'high',
-      deadlineLabel: 'Today — 5:00 PM',
-      progress: 75,
-      status: 'in progress',
-      avatars: ['A', 'L', 'K']
-    },
-    {
-      id: 'demo-2',
-      title: 'Fix Dashboard Responsiveness',
-      description: 'Breakpoints and grid alignment for tablet views.',
-      priority: 'medium',
-      deadlineLabel: 'Tomorrow — 12:00 PM',
-      progress: 40,
-      status: 'in progress',
-      avatars: ['K', 'S']
-    },
-    {
-      id: 'demo-3',
-      title: 'Prepare Client Presentation',
-      description: 'Slide deck and talking points for Q4 review.',
-      priority: 'low',
-      deadlineLabel: 'Fri — 3:00 PM',
-      progress: 20,
-      status: 'todo',
-      avatars: ['M']
-    }
-  ];
+  // Dynamically computed schedule events from backend
+  readonly scheduleMeetings = computed(() => {
+    const list = this.meetingsApi.meetings();
+    const todayStr = new Date().toISOString().split('T')[0];
+    
+    // Filter to only today's meetings
+    const todayList = list.filter(m => m.meeting_date === todayStr);
 
-  readonly weeklyProductivity = [62, 48, 71, 55, 80, 66, 74];
-
-  readonly scheduleEvents = [
-    { time: '9:00 AM', title: 'Team Meeting', color: 'var(--accent)', initials: ['A', 'L'] },
-    { time: '11:00 AM', title: 'UI Review Session', color: 'var(--info)', initials: ['L', 'S'] },
-    { time: '2:00 PM', title: 'Client Feedback Call', color: 'var(--warn-orange)', initials: ['K'] },
-    { time: '4:00 PM', title: 'Upload Final Assets', color: 'var(--accent)', initials: ['S', 'A'] }
-  ];
-
-  readonly teamMembers = [
-    { name: 'Ahmed', task: 'Working on API', online: true, initial: 'A' },
-    { name: 'Lina', task: 'UI Design', online: true, initial: 'L' },
-    { name: 'Karim', task: 'Testing', online: false, initial: 'K' }
-  ];
-
-  readonly recentFiles = [
-    { name: 'UI_Mockup.fig', date: 'Nov 10, 2026', ext: 'fig' },
-    { name: 'ClientNotes.pdf', date: 'Nov 9, 2026', ext: 'pdf' },
-    { name: 'DashboardAssets.zip', date: 'Nov 8, 2026', ext: 'zip' }
-  ];
-
-  readonly activities = [
-    { type: 'ok', text: 'Manager approved your task', time: '2h ago' },
-    { type: 'info', text: 'New comment added on Mobile Login', time: '4h ago' },
-    { type: 'warn', text: 'Deadline updated for Client deck', time: 'Yesterday' },
-    { type: 'info', text: 'New file shared: Brand_Guidelines.pdf', time: 'Yesterday' }
-  ];
+    return todayList.map(m => {
+      const initials = m.participants?.map(p => p.employee?.fullname?.charAt(0) || 'U') || [];
+      const isOnline = m.meeting_type === 'Online';
+      return {
+        id: m.id,
+        time: this.formatTime(m.start_time),
+        title: m.title,
+        color: isOnline ? 'var(--accent)' : 'var(--ok)',
+        initials: initials.slice(0, 3),
+        meeting_type: m.meeting_type
+      };
+    });
+  });
 
   readonly displayTasks = computed(() => {
-    const fromApi = this.rows().map((t) => this.taskToDisplay(t));
-    if (fromApi.length === 0) return this.demoTasks;
-    return fromApi.slice(0, 8);
+    return this.rows().map((t) => this.taskToDisplay(t)).slice(0, 8);
   });
 
   readonly stats = computed(() => {
     const list = this.rows();
     if (list.length === 0) {
       return {
-        assigned: 18,
-        completed: 12,
-        pendingReview: 4,
-        overdue: 2,
-        assignedDelta: '+5%',
-        weeklyBetter: '+12%'
+        assigned: 0,
+        completed: 0,
+        pendingReview: 0,
+        overdue: 0,
+        assignedDelta: '0%',
+        weeklyBetter: '0%'
       };
     }
-    const completed = list.filter((t) => t.status === 'done').length;
-    const pendingReview = list.filter((t) => t.status === 'in progress').length;
+    const completed = list.filter((t) => t.status === 'Done').length;
+    const pendingReview = list.filter((t) => t.status === 'In Progress').length;
     const today = this.startOfToday();
     const overdue = list.filter(
-      (t) => t.status !== 'done' && t.due_date && new Date(t.due_date + 'T00:00:00') < today
+      (t) => t.status !== 'Done' && t.due_date && new Date(t.due_date + 'T00:00:00') < today
     ).length;
     return {
       assigned: list.length,
@@ -138,54 +102,102 @@ export class EmployeeDashboardHomeComponent implements OnInit {
     return d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   });
 
-  ngOnInit(): void {
-    void this.refresh();
+  async ngOnInit(): Promise<void> {
+    await this.refresh();
   }
 
   async refresh(): Promise<void> {
     this.loadError.set(null);
-    const userId = this.auth.profileSignal()?.id;
-    if (!userId) {
+    const user = await this.auth.getCurrentUser();
+    if (!user?.id) {
       this.loadError.set('Not signed in');
       return;
     }
-    const { data, error } = await this.tasksApi.listMyTasks(userId);
-    if (error) {
-      this.loadError.set(error.message);
-      return;
+    
+    // Fetch Tasks and Meetings concurrently
+    const [taskRes, meetingRes] = await Promise.all([
+      this.tasksApi.listMyTasks(user.id),
+      this.meetingsApi.loadMeetings()
+    ]);
+
+    if (taskRes.error) {
+      this.loadError.set(taskRes.error.message);
+    } else {
+      this.rows.set(taskRes.data || []);
     }
-    this.rows.set(data);
+
+    if (meetingRes.error) {
+      console.error('Dashboard loaded meetings error:', meetingRes.error.message);
+    }
+
+    // Fetch Attendance
+    const { data: attendanceData } = await this.attendanceApi.getTodayAttendance(user.id);
+    this.currentAttendance.set(attendanceData || null);
+  }
+
+  private formatTime(timeStr: string | null): string {
+    if (!timeStr) return 'Active Now';
+    const parts = timeStr.split(':');
+    if (parts.length < 2) return timeStr;
+    let hour = parseInt(parts[0]);
+    const min = parts[1];
+    const ampm = hour >= 12 ? 'PM' : 'AM';
+    hour = hour % 12;
+    hour = hour ? hour : 12;
+    return `${hour}:${min} ${ampm}`;
+  }
+
+  async handleCheckInOut() {
+    const user = await this.auth.getCurrentUser();
+    if (!user?.id) return;
+
+    this.checkingInOut.set(true);
+    try {
+      const att = this.currentAttendance();
+
+      if (!att || (!att.check_in && !att.check_out)) {
+        await this.attendanceApi.checkIn(user.id);
+      } else if (att.check_in && !att.check_out) {
+        await this.attendanceApi.checkOut(user.id);
+      }
+
+      const { data } = await this.attendanceApi.getTodayAttendance(user.id);
+      this.currentAttendance.set(data || null);
+    } catch (err: unknown) {
+      console.error('[EmployeeDashboard] handleCheckInOut error:', err);
+      this.loadError.set(err instanceof Error ? err.message : 'Check-in/out failed.');
+    } finally {
+      this.checkingInOut.set(false);
+    }
   }
 
   async onStatusChange(task: TaskWithRelations, value: TaskStatus): Promise<void> {
     if (task.status === value) return;
     this.busyId.set(task.id);
-    const { error } = await this.tasksApi.updateTaskStatus(task.id, value);
-    this.busyId.set(null);
-    if (error) {
-      this.loadError.set(error.message);
-      return;
+    try {
+      const { error } = await this.tasksApi.updateTaskStatus(task.id, value);
+      if (error) {
+        this.loadError.set(error.message);
+        return;
+      }
+      await this.refresh();
+    } catch (err: unknown) {
+      this.loadError.set(err instanceof Error ? err.message : 'Failed to update task.');
+    } finally {
+      this.busyId.set(null);
     }
-    await this.refresh();
   }
 
   async toggleTaskDone(task: DisplayTask): Promise<void> {
-    if (task.id.startsWith('demo-')) return;
     const row = this.rows().find((r) => r.id === task.id);
     if (!row) return;
-    const next: TaskStatus = row.status === 'done' ? 'todo' : 'done';
+    const next: TaskStatus = row.status === 'Done' ? 'To Do' : 'Done';
     await this.onStatusChange(row, next);
   }
 
   isTaskDone(task: DisplayTask): boolean {
-    if (task.id.startsWith('demo-')) return task.status === 'done';
     const row = this.rows().find((r) => r.id === task.id);
-    return row?.status === 'done';
-  }
-
-  barHeight(i: number): number {
-    const v = this.weeklyProductivity[i] ?? 0;
-    return Math.max(8, (v / 100) * 100);
+    return row?.status === 'Done';
   }
 
   private startOfToday(): Date {
@@ -199,26 +211,15 @@ export class EmployeeDashboardHomeComponent implements OnInit {
       id: t.id,
       title: t.title,
       description: t.description?.trim() || 'No description yet.',
-      priority: this.inferPriority(t),
-      deadlineLabel: this.deadlineLabel(t),
+      due_dateLabel: this.deadlineLabel(t),
       progress: this.progressFromStatus(t.status),
       status: t.status,
-      avatars: ['T', 'Y', 'U']
+      avatars: ['T'] // Mock avatar for now
     };
   }
 
-  private inferPriority(t: TaskWithRelations): TaskPriority {
-    if (t.due_date) {
-      const due = new Date(t.due_date + 'T00:00:00');
-      const diff = (due.getTime() - this.startOfToday().getTime()) / 86400000;
-      if (diff <= 0) return 'high';
-      if (diff <= 2) return 'medium';
-    }
-    return 'low';
-  }
-
   private deadlineLabel(t: TaskWithRelations): string {
-    if (!t.due_date) return 'No deadline';
+    if (!t.due_date) return 'No due date';
     const due = new Date(t.due_date + 'T00:00:00');
     const today = this.startOfToday();
     const diff = Math.round((due.getTime() - today.getTime()) / 86400000);
@@ -229,13 +230,13 @@ export class EmployeeDashboardHomeComponent implements OnInit {
   }
 
   private progressFromStatus(s: TaskStatus): number {
-    if (s === 'done') return 100;
-    if (s === 'in progress') return 50;
+    if (s === 'Done') return 100;
+    if (s === 'In Progress') return 50;
     return 15;
   }
 
   private fmtDate(raw: string | null): string {
-    if (!raw) return 'No deadline';
+    if (!raw) return 'No due date';
     const d = new Date(raw + 'T00:00:00');
     return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   }

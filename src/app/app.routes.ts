@@ -16,6 +16,16 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/register/register.component').then((m) => m.RegisterComponent)
   },
   {
+    path: 'forgot-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/forgot-password/forgot-password.component').then((m) => m.ForgotPasswordComponent)
+  },
+  {
+    path: 'reset-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/reset-password/reset-password.component').then((m) => m.ResetPasswordComponent)
+  },
+  {
     path: 'verify-otp',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/verify-otp/verify-otp.component').then((m) => m.VerifyOtpComponent)
@@ -62,11 +72,21 @@ export const routes: Routes = [
           import('./pages/employee/messages/employee-messages.component').then((m) => m.EmployeeMessagesComponent)
       },
       {
+        path: 'meetings',
+        loadComponent: () =>
+          import('./shared/meetings/meetings.component').then((m) => m.MeetingsComponent)
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./pages/employee/settings/employee-settings.component').then((m) => m.EmployeeSettingsComponent)
       }
     ]
+  },
+  {
+    path: 'meetings/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/meeting-room/meeting-room.component').then((m) => m.MeetingRoomComponent)
   },
   { path: '**', redirectTo: 'login' }
 ];
