@@ -1,3 +1,41 @@
+Meetings & Invite Flow Changes
+===============================
+
+- Added invite flow endpoints and frontend wiring.
+- Implemented `inviteToMeeting` in `backend/src/controllers/meetings.controller.js`.
+- Added `backend/src/services/email.service.js` with Ethereal fallback for development.
+- Added frontend `inviteMembers()` to `src/app/pages/meeting-room/meeting-room.component.ts` and `MeetingsService.inviteToMeeting`.
+- Test script `backend/scripts/invite-test.js` to exercise invite flow in dev.
+
+How to test locally
+--------------------
+
+1. Start backend:
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+2. Start frontend:
+
+```bash
+npm install
+npm run dev
+```
+
+3. Run server-side invite smoke test (uses existing profiles):
+
+```bash
+cd backend
+node ./scripts/invite-test.js
+```
+
+Notes
+-----
+- If you want real email delivery, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` in `backend/.env` and restart the backend.
+- The Ethereal fallback is automatic when SMTP isn't configured and logs a preview URL for each sent email.
 # Meeting/Video Conference Feature - Complete Fix Summary
 
 ## Overview
