@@ -20,17 +20,17 @@ async function getParticipantEmails(userIds = []) {
 
 // Helper to send notifications
 async function sendNotification(employeeId, type, title, message, relatedMeetingId = null) {
-  try {
-    await supabase.from('notifications').insert({
-      employee_id: employeeId,
-      type,
-      title,
-      message,
-      related_meeting_id: relatedMeetingId,
-      is_read: false
-    });
-  } catch (err) {
-    console.error('Failed to insert notification:', err);
+  const { error } = await supabase.from('notifications').insert({
+    employee_id: employeeId,
+    type,
+    title,
+    message,
+    related_meeting_id: relatedMeetingId,
+    is_read: false
+  });
+
+  if (error) {
+    console.error('Failed to insert notification:', error);
   }
 }
 
@@ -706,8 +706,16 @@ export async function inviteToMeeting(req, res) {
   const { id } = req.params;
   const { emails = [] } = req.body || {};
 
-  if (!Array.isArray(emails) || emails.length === 0) {
-    return res.status(400).json({ error: 'Provide an array of emails to invite' });
+  const normalizedEmails = Array.from(
+    new Set(
+      (emails || [])
+        .map((email) => typeof email === 'string' ? email.trim().toLowerCase() : '')
+        .filter(Boolean)
+    )
+  );
+
+  if (normalizedEmails.length === 0) {
+    return res.status(400).json({ error: 'Provide an array of email addresses to invite' });
   }
 
   try {
@@ -727,18 +735,21 @@ export async function inviteToMeeting(req, res) {
       return res.status(403).json({ error: 'Forbidden: You do not have permission to invite users to this meeting' });
     }
 
-    // 2. Resolve emails to profile IDs
+    // 2. Resolve emails to profile IDs using case-insensitive matching
+    const emailClauses = normalizedEmails.map(email => `email.ilike.${email}`).join(',');
     const { data: profiles, error: profileError } = await supabase
       .from('profiles')
       .select('id, email')
-      .in('email', emails);
+      .or(emailClauses);
 
     if (profileError) throw profileError;
 
-    // 3. Prepare inserts for meeting_participants, avoid duplicates
     const profileIds = (profiles || []).map(p => p.id);
+    const foundEmails = (profiles || []).map(p => p.email?.trim().toLowerCase()).filter(Boolean);
+    const missingEmails = normalizedEmails.filter(email => !foundEmails.includes(email));
+
     if (profileIds.length === 0) {
-      return res.status(404).json({ error: 'No matching users found for provided emails' });
+      return res.status(404).json({ error: `No matching registered users found for: ${missingEmails.join(', ')}` });
     }
 
     // Filter out existing participants
@@ -799,7 +810,12 @@ export async function inviteToMeeting(req, res) {
       }))
     };
 
-    res.json({ meeting: formatted });
+    const responsePayload = { meeting: formatted };
+    if (missingEmails.length > 0) {
+      responsePayload.warning = `The following email(s) were not registered and were skipped: ${missingEmails.join(', ')}`;
+    }
+
+    res.json(responsePayload);
   } catch (err) {
     console.error('Error inviting users to meeting:', err);
     res.status(500).json({ error: 'Failed to invite users: ' + err.message });

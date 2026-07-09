@@ -4,13 +4,14 @@ import { TaskService } from '../../../core/task.service';
 import { AuthService } from '../../../core/auth.service';
 import type { Project, TaskWithRelations, TaskStatus } from '../../../models/database.types';
 import { CommonModule } from '@angular/common';
+import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 
 type TaskFilter = 'all' | TaskStatus;
 
 @Component({
   standalone: true,
   selector: 'app-employee-tasks',
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule, ConfirmDialogComponent],
   templateUrl: './employee-tasks.component.html'
 })
 export class EmployeeTasksComponent implements OnInit {
@@ -28,6 +29,7 @@ export class EmployeeTasksComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
   readonly loadError = signal<string | null>(null);
+  readonly deleteTaskTarget = signal<TaskWithRelations | null>(null);
 
   readonly taskForm = this.fb.nonNullable.group({
     title: ['', Validators.required],
@@ -99,6 +101,41 @@ export class EmployeeTasksComponent implements OnInit {
     this.selected.set(null);
   }
 
+  requestDeleteTask(task: TaskWithRelations): void {
+    this.deleteTaskTarget.set(task);
+  }
+
+  cancelDeleteTask(): void {
+    this.deleteTaskTarget.set(null);
+  }
+
+  async confirmDeleteTask(): Promise<void> {
+    const task = this.deleteTaskTarget();
+    if (!task) return;
+
+    this.errorMessage.set(null);
+    try {
+      const { deleted, error } = await this.taskService.deleteTask(task.id);
+      if (error || !deleted) {
+        const message = error?.message ?? 'Task could not be deleted.';
+        console.error('[EmployeeTasks] confirmDeleteTask error:', message);
+        this.errorMessage.set(message);
+        return;
+      }
+      await this.loadTasks();
+      if (this.selected()?.id === task.id) {
+        this.closeModal();
+      }
+      this.successMessage.set('Task deleted.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to delete task.';
+      console.error('[EmployeeTasks] confirmDeleteTask unexpected error:', err);
+      this.errorMessage.set(message);
+    } finally {
+      this.cancelDeleteTask();
+    }
+  }
+
   openAddTask(): void {
     this.successMessage.set(null);
     this.errorMessage.set(null);
@@ -152,6 +189,7 @@ export class EmployeeTasksComponent implements OnInit {
       const user = await this.authService.getCurrentUser();
       if (!user?.id) {
         this.errorMessage.set('You must be signed in to create a task.');
+        this.isSubmitting.set(false);
         return;
       }
 
@@ -180,7 +218,9 @@ export class EmployeeTasksComponent implements OnInit {
       this.taskForm.reset({ status: 'To Do', title: '', description: '', due_date: '', project_id: '' });
       this.successMessage.set('Task created successfully.');
       this.currentView.set('list');
-      await this.loadTasks();
+      this.isSubmitting.set(false);
+      void this.loadTasks();
+      return;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to create task.';
       console.error('[EmployeeTasks] createTask unexpected error:', err);

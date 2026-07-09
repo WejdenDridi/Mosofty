@@ -43,9 +43,13 @@
   right: -20px;
   width: 340px;
   background: var(--surface-card);
-  border: 1px solid var(--border-color);
+  /* Ensure a fully opaque fallback for cases where the theme variable is translucent */
+  background-color: var(--surface-card-solid, rgba(255,255,255,0.98));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid rgba(0,0,0,0.08);
   border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
   z-index: 1000;
   overflow: hidden;
   animation: slideDown 0.2s ease-out;
@@ -80,6 +84,28 @@
   font-weight: 600;
 }
 
+.dropdown-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dropdown-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dropdown-close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
 .dropdown-body {
   max-height: 400px;
   overflow-y: auto;
@@ -103,7 +129,7 @@
 }
 
 .notification-item.unread {
-  background-color: rgba(59, 130, 246, 0.05);
+  background-color: rgba(59, 130, 246, 0.12);
 }
 
 .notification-item.unread::before {

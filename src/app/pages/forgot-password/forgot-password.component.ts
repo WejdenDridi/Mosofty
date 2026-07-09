@@ -8,7 +8,7 @@ import { AuthService } from '../../core/auth.service';
   selector: 'app-forgot-password',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './forgot-password.component.html',
-  styleUrl: './forgot-password.component.css'
+  styleUrls: ['./forgot-password.component.css']
 })
 export class ForgotPasswordComponent {
   private readonly fb = inject(FormBuilder);

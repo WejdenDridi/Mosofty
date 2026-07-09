@@ -1,5 +1,5 @@
 import { supabase } from '../src/config/supabase.js';
-import { inviteToMeeting } from '../src/controllers/meetings.controller.js';
+import { inviteToMeeting, acceptMeetingRequest } from '../src/controllers/meetings.controller.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -106,6 +106,32 @@ async function run() {
     };
 
     await inviteToMeeting(req, res);
+
+    // Verify participant is pending
+    const { data: partsBefore } = await supabase
+      .from('meeting_participants')
+      .select('employee_id, status')
+      .eq('meeting_id', meeting.id);
+    console.log('Participants before accept:', partsBefore);
+
+    // Simulate the invitee accepting the meeting
+    const acceptReq = {
+      params: { id: meeting.id },
+      user: { id: invitee.id, email: invitee.email }
+    };
+    const acceptRes = {
+      status(code) { this._status = code; return this; },
+      json(obj) { console.log('acceptMeetingRequest result:', obj); }
+    };
+
+    await acceptMeetingRequest(acceptReq, acceptRes);
+
+    // Verify participant status updated
+    const { data: partsAfter } = await supabase
+      .from('meeting_participants')
+      .select('employee_id, status')
+      .eq('meeting_id', meeting.id);
+    console.log('Participants after accept:', partsAfter);
   } catch (err) {
     console.error('Test script error:', err);
     process.exit(1);

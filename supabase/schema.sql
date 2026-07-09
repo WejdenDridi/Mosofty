@@ -157,7 +157,7 @@ drop policy if exists "tasks_delete_managers" on public.tasks;
 create policy "tasks_delete_managers"
   on public.tasks for delete
   to authenticated
-  using (public.is_manager());
+  using (assigned_to = auth.uid() or public.is_manager());
 
 -- Promote first user to manager (run once manually in SQL editor):
 -- update public.profiles set role = 'manager' where email = 'your@email.com';

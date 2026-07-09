@@ -51,12 +51,13 @@ export class CalendarNotesService {
 
       if (insertError) {
         console.error('[CalendarNotesService] createNote insert failed:', insertError.message, insertError.details);
-        return { data: null, error: new Error(insertError.message) };
+        const details = insertError.details ? `: ${insertError.details}` : '';
+        return { data: null, error: new Error(insertError.message + details) };
       }
 
-      if (!inserted || !inserted.id) {
-        console.error('[CalendarNotesService] createNote insert returned invalid result:', inserted);
-        return { data: null, error: new Error('Note insert did not return a valid result.') };
+      if (!inserted) {
+        console.error('[CalendarNotesService] createNote insert returned no data:', inserted);
+        return { data: null, error: new Error('Note insert did not return a result.') };
       }
 
       return { data: inserted as CalendarNote, error: null };

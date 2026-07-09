@@ -99,49 +99,21 @@ export class TaskService {
 
       console.log('[TaskService] createTask inserting:', payload);
 
-      const { data: inserted, error: insertError } = await this.supabase
+      const { data, error: insertError } = await this.supabase
         .from('tasks')
         .insert(payload)
-        .select('id')
+        .select(this.taskSelect)
         .single();
 
       if (insertError) {
         console.error('[TaskService] createTask insert failed:', insertError.message, insertError.details);
-        return { data: null, error: new Error(insertError.message) };
-      }
-
-      if (!inserted || !('id' in inserted) || !inserted.id) {
-        console.error('[TaskService] createTask insert returned invalid result:', inserted);
-        return { data: null, error: new Error('Task insert did not return a valid id.') };
-      }
-
-      const { data, error: selectError } = await this.supabase
-        .from('tasks')
-        .select(this.taskSelect)
-        .eq('id', inserted.id)
-        .single();
-
-      if (selectError) {
-        console.warn('[TaskService] createTask insert ok but select failed:', selectError.message, selectError.details);
-        return {
-          data: {
-            id: inserted.id,
-            title: payload.title,
-            description: payload.description,
-            status: input.status ?? 'To Do',
-            due_date: payload.due_date,
-            project_id: payload.project_id,
-            assigned_to: payload.assigned_to,
-            created_by: payload.created_by,
-            created_at: new Date().toISOString()
-          } as TaskWithRelations,
-          error: null
-        };
+        const details = insertError.details ? `: ${insertError.details}` : '';
+        return { data: null, error: new Error(insertError.message + details) };
       }
 
       if (!data) {
-        console.error('[TaskService] createTask select returned no data for id:', inserted.id);
-        return { data: null, error: new Error('Task was created but could not be loaded.') };
+        console.error('[TaskService] createTask insert returned no data:', data);
+        return { data: null, error: new Error('Task insert did not return a result.') };
       }
 
       return { data: this.normalizeTask(data as unknown as TaskWithRelations), error: null };
@@ -160,11 +132,24 @@ export class TaskService {
     return { error: error ? new Error(error.message) : null };
   }
 
-  async deleteTask(taskId: string): Promise<{ error: Error | null }> {
-    const { error } = await this.supabase.from('tasks').delete().eq('id', taskId);
+  async deleteTask(taskId: string): Promise<{ deleted: boolean; error: Error | null }> {
+    const { data, error } = await this.supabase
+      .from('tasks')
+      .delete()
+      .select('id')
+      .eq('id', taskId);
+
     if (error) {
       console.error('[TaskService] deleteTask failed:', error.message);
+      return { deleted: false, error: new Error(error.message) };
     }
-    return { error: error ? new Error(error.message) : null };
+
+    const deleted = Array.isArray(data) ? data.length > 0 : !!data;
+    if (!deleted) {
+      console.warn('[TaskService] deleteTask did not delete any rows:', taskId);
+      return { deleted: false, error: new Error('Task could not be deleted. You may not have permission.') };
+    }
+
+    return { deleted: true, error: null };
   }
 }

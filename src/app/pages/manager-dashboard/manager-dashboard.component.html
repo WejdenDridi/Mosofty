@@ -163,8 +163,30 @@
         <div class="panel">
           <div class="panel-header">
             <h3>Projects Management</h3>
-            <button class="btn-primary">+ Create Project</button>
+            <button class="btn-primary" (click)="openProjectForm()">+ Create Project</button>
           </div>
+          @if (showProjectForm()) {
+            <div class="panel" style="margin-bottom: 16px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;">
+              <h4 style="margin: 0 0 12px;">New Project</h4>
+              <form [formGroup]="projectForm" (ngSubmit)="createProject()" style="display: flex; flex-direction: column; gap: 14px;">
+                <div>
+                  <label style="display: block; margin-bottom: 6px; font-weight: 600;">Project Name *</label>
+                  <input type="text" formControlName="name" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;" />
+                  @if (projectForm.controls.name.touched && projectForm.controls.name.invalid) {
+                    <small style="color: var(--danger);">Project name is required.</small>
+                  }
+                </div>
+                <div>
+                  <label style="display: block; margin-bottom: 6px; font-weight: 600;">Description</label>
+                  <textarea formControlName="description" rows="3" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;"></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                  <button type="submit" class="btn-primary" [disabled]="projectForm.invalid">Create Project</button>
+                  <button type="button" class="btn-soft" (click)="showProjectForm.set(false)">Cancel</button>
+                </div>
+              </form>
+            </div>
+          }
           <!-- 4. Projects Management Section -->
           <div class="project-list">
             <!-- Mock Project -->
@@ -216,9 +238,10 @@
                   <div class="proj-title">{{ task.title }} <span class="badge-status bg-active" style="margin-left: 8px;">{{ statusLabel(task.status) }}</span></div>
                   <div class="proj-desc">{{ task.description || 'No description' }}</div>
                 </div>
-                <div class="proj-meta">
+                <div class="proj-meta" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
                   <span style="font-size: 0.8rem; color: #64748B;">{{ task.project?.name || 'General' }} · Due: {{ fmtDate(task.due_date) }}</span>
                   <span style="font-size: 0.8rem; color: #64748B;">{{ task.assignee?.fullname || task.assignee?.email || 'Unassigned' }}</span>
+                  <button type="button" class="btn-soft" style="padding: 4px 8px;" (click)="requestDeleteTask(task)">Delete</button>
                 </div>
               </div>
             } @empty {
@@ -227,6 +250,16 @@
           </div>
         </div>
       }
+
+      <app-confirm-dialog *ngIf="deleteTaskTarget()"
+        title="Delete task"
+        [message]="'Are you sure you want to delete \'' + deleteTaskTarget()?.title + '\'?'
+        "
+        confirmText="Delete"
+        cancelText="Cancel"
+        (confirm)="confirmDeleteTask()"
+        (cancel)="cancelDeleteTask()"
+      ></app-confirm-dialog>
 
       @if (currentView() === 'add-task') {
         <div class="panel">

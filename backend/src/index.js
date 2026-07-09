@@ -22,7 +22,7 @@ import { forgotPassword, resetPassword } from './controllers/auth.controller.js'
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = 3003;
 
 // Enable CORS for frontend requests
 const allowedOrigins = [
@@ -121,24 +121,17 @@ app.use((err, req, res, next) => {
 });
 
 let server;
-let currentPort = parseInt(PORT, 10);
-const maxPort = currentPort + 10;
-
 const startServer = (port) => {
   server = app.listen(port, () => {
     console.log(`Mosofty Backend API running on port ${port}`);
   }).on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
       console.error(`Error: EADDRINUSE: address already in use :::${port}`);
-      if (port < maxPort) {
-        console.log(`Automatically falling back to port ${port + 1}...`);
-        startServer(port + 1);
-      } else {
-        console.error('All fallback ports are in use. Could not start server.');
-        process.exit(1);
-      }
+      console.error('Port 3003 is already in use. Could not start server.');
+      process.exit(1);
     } else {
       console.error('Server error:', err);
+      process.exit(1);
     }
   });
 };
@@ -146,7 +139,7 @@ const startServer = (port) => {
 // Prevent duplicate executions
 if (!global.__SERVER_STARTED__) {
   global.__SERVER_STARTED__ = true;
-  startServer(currentPort);
+  startServer(PORT);
 }
 
 // Graceful Shutdown Handling

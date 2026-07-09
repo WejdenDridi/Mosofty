@@ -1,4 +1,8 @@
-import { Component, computed, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { AuthService } from '../../../core/auth.service';
+import { SupabaseService } from '../../../core/supabase.service';
+import type { Profile } from '../../../models/database.types';
 
 export interface MockMessage {
   id: string;
@@ -7,36 +11,75 @@ export interface MockMessage {
   at: string;
 }
 
-export interface MockConversation {
+export interface Conversation {
   id: string;
   name: string;
   initial: string;
   online: boolean;
   lastPreview: string;
   messages: MockMessage[];
+  profile: Profile;
 }
 
 @Component({
   standalone: true,
   selector: 'app-employee-messages',
+  imports: [CommonModule],
   templateUrl: './employee-messages.component.html'
 })
-export class EmployeeMessagesComponent {
-  readonly conversations = signal<MockConversation[]>([
-    {
-      id: 'c-1',
-      name: 'Ahmed',
-      initial: 'A',
-      online: true,
-      lastPreview: 'Are you ready for the meeting?',
-      messages: [{ id: 'm1', author: 'them', text: 'Are you ready for the meeting?', at: '10:00 AM' }]
-    }
-  ]);
+export class EmployeeMessagesComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly supabaseService = inject(SupabaseService);
 
-  readonly activeId = signal(this.conversations()[0]?.id ?? '');
+  readonly conversations = signal<Conversation[]>([]);
+  readonly searchTerm = signal('');
+  readonly activeId = signal('');
   readonly draft = signal('');
 
+  readonly filteredConversations = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    const convs = this.conversations();
+    return term
+      ? convs.filter((c) =>
+          c.name.toLowerCase().includes(term) ||
+          c.profile.email.toLowerCase().includes(term) ||
+          c.lastPreview.toLowerCase().includes(term)
+        )
+      : convs;
+  });
+
   readonly active = computed(() => this.conversations().find((c) => c.id === this.activeId()) ?? null);
+
+  async ngOnInit(): Promise<void> {
+    const currentUser = await this.authService.getCurrentUser();
+    const currentUserId = currentUser?.id ?? '';
+
+    const response = await this.supabaseService.client
+      .from('profiles')
+      .select('id, email, fullname, role')
+      .order('fullname');
+
+    if (response.error) {
+      console.error('[EmployeeMessages] Failed to load profiles:', response.error.message);
+      return;
+    }
+
+    const profiles = ((response.data ?? []) as Profile[])
+      .filter((profile) => profile.id !== currentUserId);
+
+    const conversations = profiles.map((profile) => ({
+      id: profile.id,
+      name: profile.fullname || profile.email,
+      initial: profile.fullname?.charAt(0).toUpperCase() || profile.email.charAt(0).toUpperCase(),
+      online: profile.role === 'manager' || profile.role === 'admin',
+      lastPreview: 'Start a conversation with ' + (profile.fullname || profile.email),
+      messages: [],
+      profile
+    }));
+
+    this.conversations.set(conversations);
+    this.activeId.set(conversations[0]?.id ?? '');
+  }
 
   select(id: string): void {
     this.activeId.set(id);
@@ -51,7 +94,8 @@ export class EmployeeMessagesComponent {
       if (c.id === id) {
         return {
           ...c,
-          messages: [...c.messages, { id: 'm' + Date.now(), author: 'me', text, at: new Date().toLocaleTimeString() }]
+          messages: [...c.messages, { id: 'm' + Date.now(), author: 'me', text, at: new Date().toLocaleTimeString() }],
+          lastPreview: text
         };
       }
       return c;

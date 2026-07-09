@@ -29,10 +29,16 @@ export class ChatbotComponent implements OnInit, AfterViewChecked {
       }
     });
 
-    this.chatbotService.getSessions().subscribe(sessions => {
-      if (sessions && sessions.length > 0) {
-        this.sessionId = sessions[0].id;
-        this.loadMessages();
+    this.chatbotService.getSessions().subscribe({
+      next: (sessions) => {
+        if (sessions && sessions.length > 0) {
+          this.sessionId = sessions[0].id;
+          this.chatbotService.setCurrentSessionId(this.sessionId);
+          this.loadMessages();
+        }
+      },
+      error: (err) => {
+        console.error('[Chatbot] getSessions failed:', err);
       }
     });
   }
@@ -50,44 +56,81 @@ export class ChatbotComponent implements OnInit, AfterViewChecked {
 
   loadMessages() {
     if (this.sessionId) {
-      this.chatbotService.getSessionMessages(this.sessionId).subscribe(msgs => {
-        this.messages = msgs;
-        this.scrollToBottom();
+      this.chatbotService.getSessionMessages(this.sessionId).subscribe({
+        next: (msgs) => {
+          this.messages = msgs;
+          this.scrollToBottom();
+        },
+        error: (err) => {
+          console.error('[Chatbot] getSessionMessages failed:', err);
+        }
       });
     }
   }
 
+  pendingResponseIndex: number | null = null;
+
   sendMessage() {
     if (!this.newMessage.trim() || this.isLoading) return;
 
-    const userMsg = this.newMessage;
+    const userMsg = this.newMessage.trim();
     this.messages.push({
       session_id: this.sessionId || '',
       role: 'user',
       content: userMsg,
       created_at: new Date().toISOString()
     });
-    
+
     this.newMessage = '';
     this.isLoading = true;
+
+    // Add an immediate placeholder response to reduce perceived delay.
+    this.messages.push({
+      session_id: this.sessionId || '',
+      role: 'model',
+      content: 'Thinking...',
+      created_at: new Date().toISOString()
+    });
+    this.pendingResponseIndex = this.messages.length - 1;
 
     console.log('[Chatbot] Sending message to backend...', { message: userMsg, sessionId: this.sessionId });
     this.chatbotService.sendMessage(userMsg, this.sessionId).subscribe({
       next: (response) => {
         console.log('[Chatbot] Received response from backend:', response);
         this.sessionId = response.sessionId;
-        this.messages.push(response.message);
+        this.chatbotService.setCurrentSessionId(this.sessionId);
+
+        if (this.pendingResponseIndex !== null && this.messages[this.pendingResponseIndex]) {
+          this.messages[this.pendingResponseIndex] = response.message;
+        } else {
+          this.messages.push(response.message);
+        }
+
+        this.pendingResponseIndex = null;
         this.isLoading = false;
         this.scrollToBottom();
       },
       error: (err) => {
         console.error('[Chatbot] Failed to send message:', err);
-        this.messages.push({
-          session_id: this.sessionId || '',
-          role: 'model',
-          content: '⚠️ Sorry, I could not process your request. Error: ' + (err?.error?.error || err?.message || 'Unknown error. Check browser console.'),
-          created_at: new Date().toISOString()
-        });
+        const errorMessage = '⚠️ Sorry, I could not process your request. Error: ' + (err?.error?.message || err?.error?.error || err?.message || 'Unknown error. Check browser console.');
+
+        if (this.pendingResponseIndex !== null && this.messages[this.pendingResponseIndex]) {
+          this.messages[this.pendingResponseIndex] = {
+            session_id: this.sessionId || '',
+            role: 'model',
+            content: errorMessage,
+            created_at: new Date().toISOString()
+          };
+        } else {
+          this.messages.push({
+            session_id: this.sessionId || '',
+            role: 'model',
+            content: errorMessage,
+            created_at: new Date().toISOString()
+          });
+        }
+
+        this.pendingResponseIndex = null;
         this.isLoading = false;
         this.scrollToBottom();
       }
@@ -97,6 +140,7 @@ export class ChatbotComponent implements OnInit, AfterViewChecked {
   startNewSession() {
     this.sessionId = null;
     this.messages = [];
+    this.chatbotService.setCurrentSessionId(null);
   }
 
   private scrollToBottom(): void {

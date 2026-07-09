@@ -3,8 +3,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../core/auth.service';
 import { CalendarNotesService } from '../../../core/calendar-notes.service';
-import type { CalendarNote } from '../../../models/database.types';
-
+import type { CalendarNote } from '../../../models/database.types';import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 interface CalCell {
   label: number | '';
   iso: string | null;
@@ -14,7 +13,7 @@ interface CalCell {
 @Component({
   standalone: true,
   selector: 'app-employee-calendar',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ConfirmDialogComponent],
   templateUrl: './employee-calendar.component.html'
 })
 export class EmployeeCalendarComponent implements OnInit {
@@ -29,6 +28,7 @@ export class EmployeeCalendarComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
   readonly noteModalOpen = signal(false);
   readonly editingNoteId = signal<string | null>(null);
+  readonly deleteNoteTarget = signal<CalendarNote | null>(null);
 
   readonly view = signal<{ y: number; m: number }>({
     y: new Date().getFullYear(),
@@ -174,6 +174,7 @@ export class EmployeeCalendarComponent implements OnInit {
       const user = await this.authService.getCurrentUser();
       if (!user?.id) {
         this.errorMessage.set('You must be signed in to save notes.');
+        this.isSaving.set(false);
         return;
       }
 
@@ -186,6 +187,7 @@ export class EmployeeCalendarComponent implements OnInit {
 
       if (!payload.title) {
         this.errorMessage.set('Note title cannot be empty or blank.');
+        this.isSaving.set(false);
         return;
       }
 
@@ -238,15 +240,24 @@ export class EmployeeCalendarComponent implements OnInit {
     }
   }
 
-  async deleteNote(note: CalendarNote) {
-    if (!confirm(`Delete note "${note.title}"?`)) return;
+  requestDeleteNote(note: CalendarNote): void {
+    this.deleteNoteTarget.set(note);
+  }
+
+  cancelDeleteNote(): void {
+    this.deleteNoteTarget.set(null);
+  }
+
+  async confirmDeleteNote(): Promise<void> {
+    const note = this.deleteNoteTarget();
+    if (!note) return;
 
     this.errorMessage.set(null);
     try {
       const { error } = await this.calendarNotesService.deleteNote(note.id);
 
       if (error) {
-        console.error('[EmployeeCalendar] deleteNote error:', error.message);
+        console.error('[EmployeeCalendar] confirmDeleteNote error:', error.message);
         this.errorMessage.set(error.message);
         return;
       }
@@ -258,8 +269,10 @@ export class EmployeeCalendarComponent implements OnInit {
       this.successMessage.set('Note deleted.');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to delete note.';
-      console.error('[EmployeeCalendar] deleteNote unexpected error:', err);
+      console.error('[EmployeeCalendar] confirmDeleteNote unexpected error:', err);
       this.errorMessage.set(message);
+    } finally {
+      this.cancelDeleteNote();
     }
   }
 

@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { TitleCasePipe } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import type { Project, TaskWithRelations } from '../../models/database.types';
@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { TaskService } from '../../core/task.service';
 import { MeetingsComponent } from '../../shared/meetings/meetings.component';
 import { NotificationDropdown } from '../../shared/notification-dropdown/notification-dropdown';
+import { ConfirmDialogComponent } from '../../shared/confirm-dialog/confirm-dialog.component';
 
 interface ProgressRow {
   projectName: string;
@@ -17,9 +18,9 @@ interface ProgressRow {
 @Component({
   standalone: true,
   selector: 'app-manager-dashboard',
-  imports: [ReactiveFormsModule, MeetingsComponent, TitleCasePipe, NotificationDropdown],
+  imports: [CommonModule, ReactiveFormsModule, MeetingsComponent, TitleCasePipe, NotificationDropdown, ConfirmDialogComponent],
   templateUrl: './manager-dashboard.component.html',
-  styleUrl: './manager-dashboard.component.css'
+  styleUrls: ['./manager-dashboard.component.css']
 })
 export class ManagerDashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
@@ -33,6 +34,8 @@ export class ManagerDashboardComponent implements OnInit {
   readonly loadError = signal<string | null>(null);
   readonly formMessage = signal<string | null>(null);
   readonly isSubmitting = signal(false);
+  readonly showProjectForm = signal(false);
+  readonly deleteTaskTarget = signal<TaskWithRelations | null>(null);
 
   // Navigation & UI State
   readonly currentView = signal<'overview' | 'projects' | 'tasks' | 'add-task' | 'meetings' | 'team' | 'reports' | 'messages' | 'notifications' | 'profile'>('overview');
@@ -91,6 +94,14 @@ export class ManagerDashboardComponent implements OnInit {
     void this.reload();
   }
 
+  async openProjectForm(): Promise<void> {
+    this.formMessage.set(null);
+    this.loadError.set(null);
+    this.projectForm.reset({ name: '', description: '' });
+    this.showProjectForm.set(true);
+    this.currentView.set('projects');
+  }
+
   async reload(): Promise<void> {
     this.loadError.set(null);
     this.formMessage.set(null);
@@ -147,6 +158,7 @@ export class ManagerDashboardComponent implements OnInit {
       return;
     }
     this.projectForm.reset({ name: '', description: '' });
+    this.showProjectForm.set(false);
     this.formMessage.set('Project created.');
     await this.reload();
   }
@@ -154,6 +166,7 @@ export class ManagerDashboardComponent implements OnInit {
   openAddTask(): void {
     this.formMessage.set(null);
     this.loadError.set(null);
+    this.showProjectForm.set(false);
     this.taskForm.reset({
       title: '',
       description: '',
@@ -172,7 +185,12 @@ export class ManagerDashboardComponent implements OnInit {
       return;
     }
 
-    const me = this.auth.profileSignal()?.id;
+    let me = this.auth.profileSignal()?.id;
+    if (!me) {
+      await this.auth.refreshProfile();
+      me = this.auth.profileSignal()?.id;
+    }
+
     if (!me) {
       this.formMessage.set('You must be signed in to create a task.');
       return;
@@ -208,7 +226,9 @@ export class ManagerDashboardComponent implements OnInit {
       });
       this.formMessage.set('Task assigned.');
       this.currentView.set('tasks');
-      await this.reload();
+      this.isSubmitting.set(false);
+      void this.reload();
+      return;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Failed to create task.';
       console.error('[ManagerDashboard] createTask error:', err);
@@ -218,12 +238,25 @@ export class ManagerDashboardComponent implements OnInit {
     }
   }
 
-  async deleteTask(task: TaskWithRelations): Promise<void> {
-    const { error } = await this.tasksApi.deleteTask(task.id);
-    if (error) {
-      this.loadError.set(error.message);
+  requestDeleteTask(task: TaskWithRelations): void {
+    this.deleteTaskTarget.set(task);
+  }
+
+  cancelDeleteTask(): void {
+    this.deleteTaskTarget.set(null);
+  }
+
+  async confirmDeleteTask(): Promise<void> {
+    const task = this.deleteTaskTarget();
+    if (!task) return;
+
+    const { deleted, error } = await this.tasksApi.deleteTask(task.id);
+    if (error || !deleted) {
+      const message = error?.message ?? 'Task could not be deleted.';
+      this.loadError.set(message);
       return;
     }
+    this.cancelDeleteTask();
     await this.reload();
   }
 

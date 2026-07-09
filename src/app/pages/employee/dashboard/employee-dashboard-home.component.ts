@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import type { TaskStatus, TaskWithRelations, Attendance } from '../../../models/database.types';
 import { AuthService } from '../../../core/auth.service';
 import { TaskService } from '../../../core/task.service';
+import { ConfirmDialogComponent } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { AttendanceService } from '../../../core/attendance.service';
 import { MeetingsService } from '../../../core/meetings.service';
 
@@ -20,7 +21,7 @@ export interface DisplayTask {
 @Component({
   standalone: true,
   selector: 'app-employee-dashboard-home',
-  imports: [RouterLink, CommonModule],
+  imports: [RouterLink, CommonModule, ConfirmDialogComponent],
   templateUrl: './employee-dashboard-home.component.html'
 })
 export class EmployeeDashboardHomeComponent implements OnInit {
@@ -32,6 +33,7 @@ export class EmployeeDashboardHomeComponent implements OnInit {
   readonly rows = signal<TaskWithRelations[]>([]);
   readonly loadError = signal<string | null>(null);
   readonly busyId = signal<string | null>(null);
+  readonly deleteTaskTarget = signal<DisplayTask | null>(null);
   
   readonly currentAttendance = signal<Attendance | null>(null);
   readonly checkingInOut = signal<boolean>(false);
@@ -193,6 +195,36 @@ export class EmployeeDashboardHomeComponent implements OnInit {
     if (!row) return;
     const next: TaskStatus = row.status === 'Done' ? 'To Do' : 'Done';
     await this.onStatusChange(row, next);
+  }
+
+  requestDeleteTask(task: DisplayTask): void {
+    this.deleteTaskTarget.set(task);
+  }
+
+  cancelDeleteTask(): void {
+    this.deleteTaskTarget.set(null);
+  }
+
+  async confirmDeleteTask(): Promise<void> {
+    const task = this.deleteTaskTarget();
+    if (!task) return;
+
+    this.busyId.set(task.id);
+    try {
+      const { deleted, error } = await this.tasksApi.deleteTask(task.id);
+      if (error || !deleted) {
+        const message = error?.message ?? 'Task could not be deleted.';
+        this.loadError.set(message);
+        return;
+      }
+      await this.refresh();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to delete task.';
+      this.loadError.set(message);
+    } finally {
+      this.busyId.set(null);
+      this.cancelDeleteTask();
+    }
   }
 
   isTaskDone(task: DisplayTask): boolean {

@@ -7,6 +7,6 @@ import { ChatbotComponent } from './shared/chatbot/chatbot.component';
   standalone: true,
   imports: [RouterOutlet, ChatbotComponent],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrls: ['./app.css']
 })
 export class App {}

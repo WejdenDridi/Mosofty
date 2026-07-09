@@ -31,9 +31,16 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
   readonly previewStream = signal<MediaStream | null>(null);
   readonly streamError = signal<string | null>(null);
   readonly previewError = signal<string | null>(null);
+  readonly noMediaMode = signal<boolean>(false);
   readonly previewReady = computed(() => !!this.previewStream());
-  readonly canJoinMeeting = computed(() => this.previewReady() || !!this.meeting()?.meeting_link);
+  readonly canJoinMeeting = computed(() => !!this.meeting());
   readonly shouldOpenMeetDirectly = computed(() => !!this.meeting()?.meeting_link && !this.previewReady());
+  readonly canInvite = computed(() => {
+    const meeting = this.meeting();
+    const profile = this.authService.profileSignal();
+    if (!meeting || !profile) return false;
+    return profile.role === 'manager' || meeting.created_by === profile.id;
+  });
   readonly isFullscreen = signal(false);
   readonly isLaunchingMeet = signal(false);
   readonly isReturning = signal(false);
@@ -161,6 +168,18 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
   }
 
   async startMeeting() {
+    // If user previously chose to join without camera/mic, skip getUserMedia
+    if (this.noMediaMode()) {
+      this.meetingState.set('active');
+      this.streamError.set(null);
+      this.micOn.set(false);
+      this.cameraOn.set(false);
+      // ensure no streams are attached
+      this.stopLocalStream();
+      this.stopPreviewStream();
+      return;
+    }
+
     this.meetingState.set('active');
     this.streamError.set(null);
 
@@ -197,13 +216,30 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
       }
     } catch (err: any) {
       console.error('Error accessing media devices.', err);
-      this.streamError.set(err.message || 'Could not access camera/microphone. Please ensure permissions are granted.');
+      // Provide clearer message for permission issues
+      const msg = err?.name === 'NotAllowedError' || (err?.message || '').toLowerCase().includes('permission')
+        ? 'Permission denied: Camera or microphone access was blocked. Allow access in your browser settings or join without camera/microphone.'
+        : (err.message || 'Could not access camera/microphone. Please ensure permissions are granted.');
+      this.streamError.set(msg);
       this.stopLocalStream();
 
       if (!this.meeting()?.meeting_link) {
         this.meetingState.set('waiting');
       }
     }
+  }
+
+  // Allow users to join the meeting without camera/microphone when permissions are blocked
+  joinWithoutMedia() {
+    console.log('[MeetingRoomComponent] Joining without camera/mic by user choice');
+    this.noMediaMode.set(true);
+    this.micOn.set(false);
+    this.cameraOn.set(false);
+    this.streamError.set(null);
+    this.previewError.set(null);
+    this.stopPreviewStream();
+    this.stopLocalStream();
+    this.startMeeting();
   }
 
   // Invite members by comma-separated emails
@@ -225,7 +261,10 @@ export class MeetingRoomComponent implements OnInit, OnDestroy {
         return;
       }
 
-      this.inviteMessage = 'Invitations sent successfully.';
+      this.inviteMessage = data?.warning
+        ? `Invites sent. ${data.warning}`
+        : 'Invitations sent successfully.';
+
       // Refresh meeting info
       const { data: meetingData, error: mErr } = await this.meetingsService.getMeetingById(this.meetingId() || '');
       if (!mErr && meetingData) {

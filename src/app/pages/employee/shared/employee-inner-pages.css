@@ -494,6 +494,52 @@ a.emp-quick-btn {
   background: rgba(59, 130, 246, 0.08);
 }
 
+.emp-conv-search {
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(249, 250, 251, 0.9);
+}
+
+.emp-search-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.emp-search-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-light);
+  background: #fff;
+  outline: none;
+  font: inherit;
+  color: var(--text);
+}
+
+.emp-search-input:focus {
+  border-color: rgba(59, 130, 246, 0.6);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.emp-no-results {
+  padding: 18px 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.emp-online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .emp-conv-av {
   width: 40px;
   height: 40px;

@@ -19,6 +19,7 @@ export class NotificationDropdown implements OnInit {
   notifications = this.notificationsService.notifications;
   unreadCount = this.notificationsService.unreadCount;
   isOpen = signal(false);
+  processing = signal<Record<string, boolean>>({});
 
   ngOnInit() {
     const userId = this.authService.sessionSignal()?.user?.id;
@@ -36,19 +37,36 @@ export class NotificationDropdown implements OnInit {
   }
 
   async markAsRead(id: string) {
-    await this.notificationsService.markAsRead(id);
+    const res = await this.notificationsService.markAsRead(id);
+    if (res.error) {
+      console.error('Failed to mark notification as read', res.error);
+    }
   }
 
   async acceptMeeting(meetingId: string | null, notificationId: string) {
     if (!meetingId) return;
-    await this.notificationsService.acceptMeeting(meetingId);
+    this.processing.update(p => ({ ...p, [notificationId]: true }));
+    const res = await this.notificationsService.acceptMeeting(meetingId);
+    if (res.error) {
+      console.error('Failed to accept meeting', res.error);
+      this.processing.update(p => ({ ...p, [notificationId]: false }));
+      return;
+    }
     await this.markAsRead(notificationId);
+    this.processing.update(p => ({ ...p, [notificationId]: false }));
   }
 
   async rejectMeeting(meetingId: string | null, notificationId: string) {
     if (!meetingId) return;
-    await this.notificationsService.rejectMeeting(meetingId);
+    this.processing.update(p => ({ ...p, [notificationId]: true }));
+    const res = await this.notificationsService.rejectMeeting(meetingId);
+    if (res.error) {
+      console.error('Failed to reject meeting', res.error);
+      this.processing.update(p => ({ ...p, [notificationId]: false }));
+      return;
+    }
     await this.markAsRead(notificationId);
+    this.processing.update(p => ({ ...p, [notificationId]: false }));
   }
 
   joinMeeting(meetingId: string | null, notificationId: string) {

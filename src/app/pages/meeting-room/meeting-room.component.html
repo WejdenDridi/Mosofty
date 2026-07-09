@@ -86,6 +86,9 @@
 
           @if (previewError()) {
             <div class="status-error">{{ previewError() }}</div>
+            <div style="margin-top:8px;">
+              <button class="btn-secondary" (click)="joinWithoutMedia()">Join without camera &amp; mic</button>
+            </div>
           }
 
           <div class="lobby-actions">
@@ -108,6 +111,9 @@
         @if (streamError()) {
           <div class="error-banner">
             {{ streamError() }}
+            <div style="margin-top:8px;">
+              <button class="btn-secondary" (click)="joinWithoutMedia()">Join anyway (no camera/mic)</button>
+            </div>
           </div>
         }
 
@@ -182,12 +188,18 @@
             </div>
           
             <!-- Invite members form -->
-            <div class="invite-panel">
-              <label for="invite-emails">Invite by email</label>
-              <input id="invite-emails" type="text" placeholder="Comma-separated emails" #inviteEmails />
-              <button class="btn-secondary" (click)="inviteMembers(inviteEmails.value)">Send Invites</button>
-              <div class="invite-message" *ngIf="inviteMessage">{{ inviteMessage }}</div>
-            </div>
+            @if (canInvite()) {
+              <div class="invite-panel">
+                <label for="invite-emails">Invite by email</label>
+                <input id="invite-emails" type="text" placeholder="Comma-separated emails" #inviteEmails />
+                <button class="btn-secondary" (click)="inviteMembers(inviteEmails.value)">Send Invites</button>
+                <div class="invite-message" *ngIf="inviteMessage">{{ inviteMessage }}</div>
+              </div>
+            } @else {
+              <div class="invite-disabled">
+                Only the meeting organizer or a manager can invite new participants.
+              </div>
+            }
           </div>
         </div>
 

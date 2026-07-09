@@ -6,14 +6,30 @@
 
   <div class="glass-card emp-chat-layout">
     <div class="emp-conv-list">
-      @for (c of conversations(); track c.id) {
+      <div class="emp-conv-search">
+        <label for="member-search" class="emp-search-label">Search members</label>
+        <input
+          id="member-search"
+          type="search"
+          class="emp-search-input"
+          placeholder="Search members, teams or keywords"
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value)"
+        />
+      </div>
+
+      @if (filteredConversations().length === 0) {
+        <div class="emp-no-results">No matching members found.</div>
+      }
+
+      @for (c of filteredConversations(); track c.id) {
         <button type="button" class="emp-conv-item" [class.active]="activeId() === c.id" (click)="select(c.id)">
           <span class="emp-conv-av">{{ c.initial }}</span>
           <div style="min-width: 0">
             <div style="display: flex; align-items: center; gap: 8px">
               <strong style="font-size: 0.9rem">{{ c.name }}</strong>
               @if (c.online) {
-                <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent)"></span>
+                <span class="emp-online-dot"></span>
               }
             </div>
             <div class="emp-conv-preview">{{ c.lastPreview }}</div>

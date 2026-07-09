@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+/* External font import removed for local build environments. Use system fonts as fallback. */
 @import url('./app/pages/employee/shared/employee-mosofty-pages.css');
 @import url('./app/pages/employee/shared/employee-inner-pages.css');
 

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { type EmailOtpType } from '@supabase/supabase-js';
+import { type EmailOtpType, type User } from '@supabase/supabase-js';
 import type { Profile, UserRole } from '../models/database.types';
 import { SupabaseService } from './supabase.service';
 import { environment } from '../../environments/environment';
@@ -43,6 +43,28 @@ export class AuthService {
     });
   }
 
+  private async createMissingProfile(user: User): Promise<void> {
+    if (!user?.id) return;
+
+    const email = user.email ?? null;
+    const fullname = ((user.user_metadata?.['fullname'] as string | undefined)?.trim() || email?.split('@')[0] || 'Member');
+    const role = ((user.user_metadata?.['role'] as UserRole | undefined) ?? 'employee');
+
+    const { error } = await this.supabase.from('profiles').insert({
+      id: user.id,
+      email: email ?? '',
+      fullname,
+      role
+    });
+
+    if (error) {
+      if (error.details?.includes('already exists') || error.message?.includes('duplicate')) {
+        return;
+      }
+      console.error('[AuthService] createMissingProfile error:', error.message);
+    }
+  }
+
   async loadProfile(userId: string): Promise<void> {
     const { data, error } = await this.supabase
       .from('profiles')
@@ -57,6 +79,27 @@ export class AuthService {
     }
 
     if (!data) {
+      const sessionUser = this.sessionSignal()?.user;
+      if (sessionUser?.id === userId) {
+        await this.createMissingProfile(sessionUser);
+        const { data: recreated, error: reloadError } = await this.supabase
+          .from('profiles')
+          .select('id, email, fullname, role')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (reloadError) {
+          console.error('Error reloading profile after creation:', reloadError.message);
+          this.profileSignal.set(null);
+          return;
+        }
+
+        if (recreated) {
+          this.profileSignal.set(recreated as Profile);
+          return;
+        }
+      }
+
       console.warn('Profile not found for user:', userId);
       this.profileSignal.set(null);
       return;
@@ -66,15 +109,40 @@ export class AuthService {
   }
 
   async refreshProfile(): Promise<void> {
-    const userId = this.sessionSignal()?.user?.id;
+    let userId = this.sessionSignal()?.user?.id;
+
+    if (!userId) {
+      const {
+        data: { session },
+        error
+      } = await this.supabase.auth.getSession();
+
+      if (error) {
+        console.error('[AuthService] refreshProfile getSession error:', error.message);
+        return;
+      }
+      userId = session?.user?.id ?? undefined;
+      if (session?.user) {
+        this.sessionSignal.set(session);
+      }
+    }
+
     if (userId) {
       await this.loadProfile(userId);
     }
   }
 
   async signIn(email: string, password: string): Promise<{ error: Error | null }> {
-    const { error } = await this.supabase.auth.signInWithPassword({ email, password });
-    return { error: error ? new Error(error.message) : null };
+    const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      return { error: new Error(error.message) };
+    }
+
+    if (data?.session) {
+      this.sessionSignal.set(data.session);
+    }
+
+    return { error: null };
   }
 
   async signUp(email: string, password: string, fullname: string, role: UserRole = 'employee'): Promise<{ error: Error | null }> {
@@ -100,6 +168,7 @@ export class AuthService {
     // If session exists (auto-confirm is on), load the profile
     if (session && user) {
       this.sessionSignal.set(session);
+      await this.createMissingProfile(user);
       await this.loadProfile(user.id);
     }
 

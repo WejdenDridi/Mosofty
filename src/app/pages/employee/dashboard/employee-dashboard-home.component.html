@@ -67,12 +67,15 @@
                   <span class="emp-task-title">{{ t.title }}</span>
                 </div>
                 <p class="emp-task-desc">{{ t.description }}</p>
-                <div class="emp-task-meta">
-                  <span class="emp-deadline">{{ t.due_dateLabel }}</span>
-                  <div class="emp-task-progress">
-                    <div class="emp-mini-bar"><span [style.width.%]="t.progress"></span></div>
-                    <span class="emp-pct">{{ t.progress }}%</span>
+                <div class="emp-task-meta" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+                  <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                    <span class="emp-deadline">{{ t.due_dateLabel }}</span>
+                    <div class="emp-task-progress">
+                      <div class="emp-mini-bar"><span [style.width.%]="t.progress"></span></div>
+                      <span class="emp-pct">{{ t.progress }}%</span>
+                    </div>
                   </div>
+                  <button type="button" class="emp-btn-secondary" style="padding: 6px 10px; font-size: 0.82rem;" (click)="$event.stopPropagation(); requestDeleteTask(t)">Delete</button>
                 </div>
               </div>
             </li>
@@ -81,6 +84,15 @@
       </section>
 
     </div>
+    <app-confirm-dialog *ngIf="deleteTaskTarget()"
+      title="Delete task"
+      [message]="'Are you sure you want to delete \'' + deleteTaskTarget()?.title + '\'?'
+      "
+      confirmText="Delete"
+      cancelText="Cancel"
+      (confirm)="confirmDeleteTask()"
+      (cancel)="cancelDeleteTask()"
+    ></app-confirm-dialog>
 
     <aside class="emp-col-right">
       <section class="glass-card emp-schedule">

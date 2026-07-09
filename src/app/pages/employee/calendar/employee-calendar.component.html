@@ -102,7 +102,7 @@
                 </div>
                 <div style="display: flex; gap: 8px; flex-shrink: 0;">
                   <button type="button" class="emp-btn-secondary" style="padding: 6px 10px; font-size: 0.75rem;" (click)="startEditNote(note)">Edit</button>
-                  <button type="button" class="emp-btn-secondary" style="padding: 6px 10px; font-size: 0.75rem;" (click)="deleteNote(note)">Delete</button>
+                  <button type="button" class="emp-btn-secondary" style="padding: 6px 10px; font-size: 0.75rem;" (click)="requestDeleteNote(note)">Delete</button>
                 </div>
               </div>
             }
@@ -132,4 +132,13 @@
       </div>
     </div>
   }
+  <app-confirm-dialog *ngIf="deleteNoteTarget()"
+    title="Delete note"
+    [message]="'Are you sure you want to delete \'' + deleteNoteTarget()?.title + '\'?'
+    "
+    confirmText="Delete"
+    cancelText="Cancel"
+    (confirm)="confirmDeleteNote()"
+    (cancel)="cancelDeleteNote()"
+  ></app-confirm-dialog>
 </div>

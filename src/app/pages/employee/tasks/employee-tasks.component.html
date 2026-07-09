@@ -40,6 +40,7 @@
       <article class="glass-card emp-task-card" (click)="openTask(t)" (keyup.enter)="openTask(t)" tabindex="0" role="button">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
           <span class="emp-status-badge" [class]="statusClass(t.status)">{{ statusLabel(t.status) }}</span>
+          <button type="button" class="emp-btn-secondary" style="font-size:0.85rem; padding: 6px 10px;" (click)="$event.stopPropagation(); requestDeleteTask(t)">Delete</button>
         </div>
         <h2 style="margin: 0; font-size: 1.05rem">{{ t.title }}</h2>
         <p style="margin: 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.45">{{ t.description }}</p>
@@ -68,11 +69,21 @@
           @if (task.status !== 'Done') {
             <button type="button" class="emp-btn-primary" (click)="markSelectedDone()">Mark as completed</button>
           }
+          <button type="button" class="emp-btn-secondary" (click)="requestDeleteTask(task)">Delete</button>
           <button type="button" class="emp-btn-secondary" (click)="closeModal()">Close</button>
         </div>
       </div>
       </div>
     }
+    <app-confirm-dialog *ngIf="deleteTaskTarget()"
+      title="Delete task"
+      [message]="'Are you sure you want to delete \'' + deleteTaskTarget()?.title + '\'?'
+      "
+      confirmText="Delete"
+      cancelText="Cancel"
+      (confirm)="confirmDeleteTask()"
+      (cancel)="cancelDeleteTask()"
+    ></app-confirm-dialog>
   } @else if (currentView() === 'add-task') {
     <div class="glass-card" style="padding: 24px; margin-top: 24px; max-width: 600px;">
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
